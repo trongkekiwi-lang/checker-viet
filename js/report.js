@@ -44,13 +44,15 @@ async function check(raw) {
   const base = [
     R.chain === 'solana' ? solMint(ca).then(v => R.rpc = v, () => R.rpc = null).then(draw) : Promise.resolve(),
     goplus(R.chain, ca).then(v => R.gp = v, () => R.gp = null).then(draw),
+    R.chain === 'solana' ? rugcheck(ca).then(v => R.rc = v, () => R.rc = null).then(draw) : Promise.resolve(),
   ];
   await gmPart(R, draw);
   if (my !== scanId) return;
   if (!R.gi && !R.P) { $('#repIn').innerHTML = `<div class="empty">Không tìm thấy token <b>${esc(ca)}</b> trên DexScreener hay GMGN.${R.dsErr ? ' Lỗi mạng: ' + esc(R.dsErr) : ''} <button type="button" class="btn" id="retry">Thử lại</button></div>`; $('#retry').onclick = () => check(ca); return; }
   await Promise.allSettled([...side, ...base]);
   if (my !== scanId) return;
-  if (!R.hRaw?.length && R.gp?.holders?.length) { R.hRaw = gpHolders(R.gp, R); R.hFallback = true; runEngine(R); }
+  if (!R.hRaw?.length && R.rc?.topHolders?.length) { R.hRaw = rcHolders(R.rc); R.hFallback = 'RugCheck'; runEngine(R); }
+  else if (!R.hRaw?.length && R.gp?.holders?.length) { R.hRaw = gpHolders(R.gp, R); R.hFallback = 'GoPlus'; runEngine(R); }
   R.done = true; draw();
   recordKolHits(R);
   // GMGN bị giới hạn: tự gọi lại khi hết hạn (tối đa 3 lần) để điền đủ số liệu thật
@@ -99,20 +101,37 @@ function contractFacts(R) {
   const s = R.sec || {}, gp = R.gp || {}, rpc = R.rpc;
   const pick = (...v) => v.find(x => x !== undefined && x !== null);
   const st = o => o && o.status !== undefined ? +o.status !== 1 : undefined;   // GoPlus: status 1 = còn quyền
-  const mint = pick(s.renounced_mint, rpc ? !rpc.mintAuth : undefined, st(gp.mintable));
-  const freeze = pick(s.renounced_freeze_account, rpc ? !rpc.freezeAuth : undefined, st(gp.freezable));
+  const rc = R.rc || null, rcm = rc?.token;
+  const mint = pick(s.renounced_mint, rpc ? !rpc.mintAuth : undefined, rcm ? !rcm.mintAuthority : undefined, st(gp.mintable));
+  const freeze = pick(s.renounced_freeze_account, rpc ? !rpc.freezeAuth : undefined, rcm ? !rcm.freezeAuthority : undefined, st(gp.freezable));
   const lockPct = s.lock_summary ? +s.lock_summary.lock_percent : undefined;
-  const lp = s.burn_status === 'burn' ? 'burn' : lockPct > 0 ? 'lock' : (s.burn_status !== undefined || lockPct !== undefined) ? 'none' : undefined;
+  let lp = s.burn_status === 'burn' ? 'burn' : lockPct > 0 ? 'lock' : (s.burn_status !== undefined || lockPct !== undefined) ? 'none' : undefined;
+  let lpPct = lockPct, lpSrc = lp ? 'GMGN' : '';
+  if (!lp && rc?.markets?.length) {   // RugCheck: LP khoá/đốt của pool lớn nhất
+    const amm = rc.markets.filter(x => !/dlmm|clmm|whirlpool|concentrated/i.test(x.marketType || ''));   // pool tập trung không có LP token để đốt
+    const m = (amm.length ? amm : rc.markets).slice().sort((a, b) => (+b.lp?.quoteUSD || 0) + (+b.lp?.baseUSD || 0) - (+a.lp?.quoteUSD || 0) - (+a.lp?.baseUSD || 0))[0];
+    const v = +m?.lp?.lpLockedPct; if (isFinite(v)) { lpPct = v / 100; lp = v >= 50 ? 'burn' : 'none'; lpSrc = 'RugCheck'; }
+  }
   const fee = gp.transfer_fee && Object.keys(gp.transfer_fee).length ? +gp.transfer_fee.fee_rate / 1e4 || 0 : (R.gp ? 0 : undefined);
   return {
-    mint, freeze, lp, lockPct,
+    mint, freeze, lp, lockPct: lpPct, lpSrc,
     buyTax: pick(s.buy_tax !== undefined ? +s.buy_tax : undefined, gp.buy_tax !== undefined ? +gp.buy_tax : undefined, R.chain === 'solana' ? fee : undefined),
     sellTax: pick(s.sell_tax !== undefined ? +s.sell_tax : undefined, gp.sell_tax !== undefined ? +gp.sell_tax : undefined, R.chain === 'solana' ? fee : undefined),
-    holders: pick(R.gi?.holder_count ? +R.gi.holder_count : undefined, gp.holder_count ? +gp.holder_count : undefined),
-    src: R.sec ? 'GMGN' : rpc ? 'RPC Solana' : R.gp ? 'GoPlus' : '',
+    holders: pick(R.gi?.holder_count ? +R.gi.holder_count : undefined, gp.holder_count ? +gp.holder_count : undefined, rc?.totalHolders ? +rc.totalHolders : undefined),
+    holdersSrc: R.gi?.holder_count ? '' : gp.holder_count ? 'GoPlus' : rc?.totalHolders ? 'RugCheck' : '',
+    src: [R.sec && 'GMGN', rpc && 'RPC Solana', !R.sec && rc && 'RugCheck', !R.sec && R.gp && 'GoPlus'].filter(Boolean).join(', '),
   };
 }
 
+/* top holder từ RugCheck: dùng ví chủ (owner), đánh dấu pool/locker/creator theo knownAccounts */
+function rcHolders(rc) {
+  const known = rc.knownAccounts || {};
+  return rc.topHolders.map(h => {
+    const a = h.owner || h.address, k = known[a] || known[h.address] || {};
+    const infra = k.type === 'AMM' ? 2 : k.type === 'LOCKER' ? 1 : 0;
+    return { address: a, balance: +h.uiAmount || 0, amount_percentage: (+h.pct || 0) / 100, addr_type: infra, name: k.type === 'CREATOR' ? 'Dev' : (k.name || ''), exchange: k.name || '', tags: [...(h.insider ? ['rat_trader'] : []), ...(k.type === 'CREATOR' ? ['creator'] : [])] };
+  });
+}
 function gpHolders(g, R) {
   const pools = new Set((R.pairs || []).map(p => p.pairAddress));
   return g.holders.map(h => { const a = h.account || h.address; return { address: a, balance: +h.balance || 0, amount_percentage: +h.percent || 0, addr_type: +h.is_locked === 1 ? 1 : (pools.has(a) || /pool|amm|raydium|pump|meteora|orca/i.test(h.tag || '') ? 2 : 0), name: h.tag || '', exchange: h.tag || '', tags: [] }; });
@@ -326,13 +345,13 @@ function cardContract(R, V) {
   const facts = R.chain === 'solana'
     ? [['Quyền mint', yn(F.mint, 'Đã bỏ', '<span class="dn">Còn</span>')], ['Quyền freeze', yn(F.freeze, 'Đã bỏ', '<span class="dn">Còn</span>')]]
     : [['Honeypot', yn(s.honeypot !== undefined ? +s.honeypot === 1 : gp.is_honeypot !== undefined ? +gp.is_honeypot === 1 : undefined, '<span class="dn">Có</span>', 'Không')], ['Verify mã', yn(s.open_source !== undefined ? +s.open_source === 1 : gp.is_open_source !== undefined ? +gp.is_open_source === 1 : undefined, 'Có', '<span class="dn">Chưa</span>')]];
-  facts.push(['LP', F.lp === 'burn' ? 'Đã đốt' + (F.lockPct ? ` ${pc(F.lockPct)}` : '') : F.lp === 'lock' ? `Khoá ${pc(F.lockPct)}` : F.lp === 'none' ? '<span class="dn">Chưa khoá</span>' : (wait ? '<span class="load"></span>' : '<span class="mute">Không rõ</span>')], ['Thuế mua / bán', `${tax(F.buyTax)} / ${tax(F.sellTax)}`]);
-  if (F.holders) facts.push(['Holder' + (R.gi?.holder_count ? '' : ' (GoPlus)'), Math.round(F.holders).toLocaleString('en')]);
+  facts.push(['LP', F.lp === 'burn' ? (F.lpSrc === 'RugCheck' ? 'Khoá/đốt' : 'Đã đốt') + (F.lockPct ? ` ${pc(F.lockPct)}` : '') : F.lp === 'lock' ? `Khoá ${pc(F.lockPct)}` : F.lp === 'none' ? '<span class="dn">Chưa khoá</span>' : (wait ? '<span class="load"></span>' : '<span class="mute">Không rõ</span>')], ['Thuế mua / bán', `${tax(F.buyTax)} / ${tax(F.sellTax)}`]);
+  if (F.holders) facts.push(['Holder' + (F.holdersSrc ? ` (${F.holdersSrc})` : ''), Math.round(F.holders).toLocaleString('en')]);
   if (R.rpc?.supply) facts.push(['Tổng cung', num(R.rpc.supply, 2)]);
   return `<div class="card" id="s-ct"><h3><span class="dot" style="background:var(--grn)"></span>Hợp đồng</h3>
     <div class="facts">${facts.map(f => `<div><small>${f[0]}</small><b>${f[1]}</b></div>`).join('')}</div>
     <ul class="checks">${checksFor(V, 'contract') || (wait ? '<li class="n load">Đang quét contract</li>' : '<li class="n">Chưa lấy được dữ liệu bảo mật</li>')}${checksFor(V, 'market')}</ul>
-    ${F.src ? `<p class="note">Nguồn: ${F.src}${R.rpc && R.sec ? ', đối chiếu RPC Solana' : ''}.</p>` : ''}</div>`;
+    ${F.src ? `<p class="note">Nguồn: ${F.src}.${R.rc?.graphInsidersDetected ? ` RugCheck phát hiện ${num(R.rc.graphInsidersDetected, 0)} ví insider trong mạng ví của token.` : ''}</p>` : ''}</div>`;
 }
 function cardHolders(R) {
   const has = R.hRaw?.length || R.gp?.holders?.length;
@@ -367,7 +386,13 @@ function cardOps(R) {
 }
 function cardDev(R, V) {
   const gi = R.gi || {}, dv = gi.dev || {}, st = gi.stat || {}, D = R.dev;
-  if (!R.gi) return `<div class="card" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Lịch sử dev</h3>${gmWait(R, 'lịch sử dev')}</div>`;
+  if (!R.gi) {
+    const rc = R.rc, sup = +rc?.token?.supply || 0, held = rc && sup ? +rc.creatorBalance / sup : NaN;
+    return `<div class="card" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Lịch sử dev</h3>
+      ${rc?.creator ? `<div class="addr"><button type="button" data-copy="${esc(rc.creator)}">${esc(short(rc.creator))}</button><a class="pill" href="https://gmgn.ai/sol/address/${esc(rc.creator)}" target="_blank" rel="noopener">Xem ví</a></div>
+      <div class="facts"><div><small>Dev còn giữ (RugCheck)</small><b>${isFinite(held) ? pc(held, 2) : '<span class="mute">Không rõ</span>'}</b></div><div><small>Nền tảng</small><b>${esc(rc.launchpad?.name || rc.deployPlatform || 'Không rõ')}</b></div></div>` : ''}
+      ${gmWait(R, 'số token dev đã tạo')}</div>`;
+  }
   const created = D && (D.inner_count != null || D.open_count != null) ? (+D.inner_count || 0) + (+D.open_count || 0) : +st.creator_created_count;
   const opened = D?.open_count != null ? +D.open_count : dv.creator_open_count != null ? +dv.creator_open_count : NaN;
   const toks = (D?.tokens || []).slice().sort((a, b) => b.create_timestamp - a.create_timestamp).slice(0, 6);

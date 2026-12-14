@@ -26,6 +26,11 @@ const GMGN = {
   q: [], busy: false, ok: null, banUntil: 0,
 };
 const gmBanned = () => Date.now() < GMGN.banUntil;
+/* Trên Vercel: các lệnh nền (bảng hot, luồng KOL, smart money, chấm KOL) đi qua /api/gmgn có cache CDN,
+ * nên nhiều người mở web cùng lúc vẫn chỉ tốn một lượt gọi GMGN. Soi CA vẫn gọi thẳng cho nhanh. */
+const PROXY_OK = new Set(['/v1/market/rank', '/v1/user/kol', '/v1/user/smartmoney', '/v1/user/wallet_stats', '/v1/user/created_tokens']);
+GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = chưa thử
+const proxyUrl = (path, qs) => { const q = new URLSearchParams(qs); q.delete('timestamp'); q.delete('client_id'); q.set('p', path.replace('/v1/', '')); return '/api/gmgn?' + q; };
 /* prio: 0 = soi CA (ưu tiên), 1 = nền (bảng, luồng KOL) */
 function gm(path, params = {}, prio = 0) {
   if (gmBanned()) return Promise.reject(new Error('GMGN tạm khoá key tới ' + new Date(GMGN.banUntil).toLocaleTimeString('vi-VN')));
@@ -58,7 +63,14 @@ async function gmRun(job, w, tries = 0) {
   qs.set('timestamp', Math.floor(Date.now() / 1000));
   qs.set('client_id', crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   try {
-    const r = await fetch(GMGN.host + job.path + '?' + qs, { headers: { 'X-APIKEY': GMGN.key } });
+    let r = null;
+    if (job.prio === 1 && GMGN.proxy !== false && PROXY_OK.has(job.path) && !KEYS.gmgn) {
+      try {
+        r = await fetch(proxyUrl(job.path, qs));
+        if (!(r.headers.get('content-type') || '').includes('json')) { GMGN.proxy = false; r = null; } else if (r.status === 400 || r.status >= 500) r = null; else GMGN.proxy = true;
+      } catch (e) { GMGN.proxy = false; r = null; }
+    }
+    if (!r) r = await fetch(GMGN.host + job.path + '?' + qs, { headers: { 'X-APIKEY': GMGN.key } });
     const rem = r.headers.get('X-RateLimit-Remaining');
     if (rem !== null && isFinite(+rem)) { const now = Date.now(); GMGN.tokens = Math.min(GMGN.tokens + (now - GMGN.at) / 1000 * GMGN.rate, +rem); GMGN.at = now; }
     const j = await r.json().catch(() => ({}));
@@ -104,6 +116,9 @@ async function goplus(chain, ca) {
   if (GP_CHAIN[chain]) { const r = await J(`https://api.gopluslabs.io/api/v1/token_security/${GP_CHAIN[chain]}?contract_addresses=${ca}`); return r.result?.[ca.toLowerCase()] || Object.values(r.result || {})[0] || null; }
   return null;
 }
+
+/* ---------- RugCheck (Solana, miễn phí, không cần key): nguồn dự phòng thứ hai ---------- */
+const rugcheck = ca => J(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, {}, 20000);
 
 /* ---------- Telegram (gửi thẳng từ trình duyệt; no-cors nên không đọc được phản hồi) ---------- */
 function tgSend(text) {

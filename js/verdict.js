@@ -90,6 +90,14 @@
     if (kh.length >= 3 && exited / kh.length > 0.6) bad('kol', `${exited}/${kh.length} KOL đã chốt gần hết`, 20);
     const sm = n(gi.wallet_tags_stat?.smart_wallets);
     if (sm >= 3) good('kol', `${sm} ví smart money đang cầm`);
+    /* RugCheck: mạng ví insider (nhóm ví chuyển token qua lại) */
+    const rc = R.rc;
+    if (rc?.insiderNetworks?.length && +rc.token?.supply) {
+      const hold = rc.insiderNetworks.reduce((a, x) => a + (+x.currentHolding || 0), 0) / +rc.token.supply;
+      const wallets = rc.insiderNetworks.reduce((a, x) => a + (+x.activeAccounts || 0), 0);
+      if (hold >= 0.15) bad('holders', `RugCheck: ${wallets.toLocaleString("en")} ví insider liên kết đang giữ ${p(hold)}`, hold >= 0.3 ? 45 : 25);
+    }
+    if (rc?.rugged) bad('contract', 'RugCheck đánh dấu token đã bị rug', 100);
     /* 7. độ phủ dữ liệu: thiếu GMGN thì không cho kết luận xanh */
     if (R.done && !R.gi) bad('data', 'GMGN đang giới hạn nên chưa có dữ liệu dev, KOL, nguồn tiền. Trang sẽ tự lấy lại', 26);
     return out;

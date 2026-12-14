@@ -13,7 +13,8 @@ const ROUTES = {
   'market/token_kline': { path: '/v1/market/token_kline', ttl: 20 },
   'user/kol': { path: '/v1/user/kol', ttl: 10 },
   'user/smartmoney': { path: '/v1/user/smartmoney', ttl: 10 },
-  'user/wallet_stats': { path: '/v1/user/wallet_stats', ttl: 120 },
+  'user/wallet_stats': { path: '/v1/user/wallet_stats', ttl: 1800 },
+  'user/created_tokens': { path: '/v1/user/created_tokens', ttl: 600 },
 };
 const PARAMS = new Set(['chain', 'address', 'limit', 'order_by', 'direction', 'tag', 'interval', 'resolution', 'from', 'to', 'wallet_address', 'period']);
 
@@ -40,8 +41,8 @@ module.exports = async (req, res) => {
   try {
     const up = await fetch(u, { headers: { 'X-APIKEY': key, 'Content-Type': 'application/json', 'User-Agent': 'soi-kol/1.0' } });
     const text = await up.text();
-    const reset = up.headers.get('x-ratelimit-reset');
-    if (reset) res.setHeader('X-RateLimit-Reset', reset);
+    for (const h of ['x-ratelimit-reset', 'x-ratelimit-remaining', 'retry-after']) { const v = up.headers.get(h); if (v) res.setHeader(h, v); }
+    res.setHeader('Access-Control-Expose-Headers', 'X-RateLimit-Reset, X-RateLimit-Remaining, Retry-After');
     res.setHeader('Cache-Control', up.ok ? `public, s-maxage=${r.ttl}, stale-while-revalidate=${r.ttl * 2}` : 'no-store');
     res.status(up.status).setHeader('Content-Type', 'application/json').send(text);
   } catch (e) {

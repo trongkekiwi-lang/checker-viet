@@ -305,8 +305,11 @@ $('#alForm').addEventListener('submit', e => { if (e.submitter?.value !== 'ok') 
 renderRecent(); renderKols(); renderHot(); renderWL();
 loadMetas(); loadHot(); loadFeed().then(() => setTimeout(() => loadTop(), 3000)); setTimeout(() => loadSmart(), 1500); refreshWL();
 setInterval(() => { if (!document.hidden) loadHot(); }, 30000);
-setInterval(() => loadFeed(), 30000);              // chạy cả khi tab ẩn để cảnh báo không bị lỡ
-setInterval(() => loadSmart(), 45000);
+// tab ẩn: chỉ đọc luồng KOL khi đã bật cảnh báo (để không lỡ), và đọc thưa hơn để đỡ tốn lượt GMGN
+const alertsOn = () => !!(AL.cfg.notify || (AL.cfg.tgToken && AL.cfg.tgChat));
+let feedTick = 0;
+setInterval(() => { feedTick++; if (!document.hidden || (alertsOn() && feedTick % 2 === 0)) loadFeed(); }, 30000);
+setInterval(() => { if (!document.hidden || (alertsOn() && AL.cfg.smart !== false)) loadSmart(); }, 45000);
 setInterval(() => { if (!document.hidden) loadTop(); }, 6e5);
 setInterval(() => { if (!document.hidden) refreshWL(); }, 30000);
 setInterval(() => { if (!document.hidden) loadMetas(); }, 120000);
