@@ -7,14 +7,14 @@
 <meta name="description" content="Dán CA để soi narrative, bubble map holder và KOL đang cầm. Bảng memecoin hot Solana, BSC, Robinhood cập nhật liên tục.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---paper:light-dark(#ffffff,#0c0e22);--ink:light-dark(#0f1130,#f2f1ff);--mute:light-dark(#5b5e7d,#a3a5c7);
---line:light-dark(#e3e3ef,#24274a);--soft:light-dark(#f3f3fb,#14173a);
---blue:#2a3cff;--blue2:light-dark(#2a3cff,#1d2ad6);--pink:#ff3d8b;--yel:#ffd60a;--grn:#12b76a;--red:#ff4d3d;
---d:'Unbounded',system-ui,sans-serif;--b:'Instrument Sans',system-ui,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--paper:#0a0c1b;--card:#12152b;--ink:#f1f0ff;--mute:#9a9cc2;--sh:#04050c;
+--line:#262a4d;--soft:#1b1f3e;
+--blue:#3b4dff;--blue2:#151b6e;--pink:#ff3d8b;--yel:#ffd60a;--grn:#12b76a;--red:#ff4d3d;
+--d:'Unbounded',system-ui,sans-serif;--b:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif}
+:root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--b);overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -71,17 +71,17 @@ form.ca button:hover{background:#ff5c9e}
 .btn.primary{background:var(--ink);color:var(--paper)}
 .btn:hover,.addr button:hover{background:var(--soft)}
 .btn.primary:hover{background:var(--blue);border-color:var(--blue);color:#fff}
-.risk{margin-left:auto;display:flex;align-items:center;gap:14px;border:3px solid var(--ink);border-radius:18px;padding:10px 18px 10px 10px;box-shadow:5px 5px 0 var(--ink)}
+.risk{margin-left:auto;display:flex;align-items:center;gap:14px;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:10px 18px 10px 10px;box-shadow:5px 5px 0 var(--pink)}
 .risk b{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font:900 22px var(--d);color:#0f1130}
 .risk span{font:800 18px var(--d);display:block}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;border:2px solid var(--ink);border-radius:16px;margin:26px 0;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;background:var(--card);border:2px solid var(--line);border-radius:16px;margin:26px 0;overflow:hidden}
 .stats div{padding:14px 16px;border-right:1px solid var(--line)}
 .stats div:last-child{border-right:0}
 .stats small{display:block;color:var(--mute);font-size:13px}
-.stats strong{font:700 20px var(--d)}
+.stats strong{font:800 20px var(--b);letter-spacing:-.01em}
 .up{color:var(--grn)}.dn{color:var(--red)}
 .grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:18px}
-.card{border:2px solid var(--ink);border-radius:20px;padding:20px;background:var(--paper);display:flex;flex-direction:column;gap:12px}
+.card{border:2px solid var(--line);border-radius:20px;padding:20px;background:var(--card);display:flex;flex-direction:column;gap:12px}
 .card h3{display:flex;align-items:center;gap:10px}
 .card h3 .dot{width:14px;height:14px;border-radius:50%;flex:none}
 .card p{margin:0}
@@ -141,27 +141,28 @@ tbody tr:hover{background:var(--soft)}
 .flash{animation:fs 1.2s}
 @keyframes fs{0%{background:var(--yel)}100%{background:transparent}}
 .metas{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:22px;scroll-snap-type:x mandatory}
-.meta{flex:none;scroll-snap-align:start;border:2px solid var(--ink);border-radius:16px;padding:10px 14px;min-width:170px;background:var(--paper);text-align:left}
+.meta{flex:none;scroll-snap-align:start;border:2px solid var(--line);border-radius:16px;padding:10px 14px;min-width:170px;background:var(--card);text-align:left}
 .meta b{display:block;font:700 15px var(--d)}
 .meta small{color:var(--mute);font-size:13px}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 
 /* kol band */
-.kolband{background:var(--pink);color:#0f1130;border-top:3px solid #0f1130;border-bottom:3px solid #0f1130}
+.kolband{background:#240a22;color:#fbe9f3;border-top:3px solid var(--pink);border-bottom:3px solid var(--sh)}
+.kolband h2{color:var(--pink)}
 .kolband .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(20px,4vw,48px)}
 .kolband h2{font-size:clamp(30px,4.4vw,56px);font-weight:900}
 .kolband p{max-width:32em}
-.kolband .btn{border-color:#0f1130;background:#fff;color:#0f1130}
-.kolband .btn.primary{background:#0f1130;color:#fff}
-.kbox{align-self:start;background:#fff;border:3px solid #0f1130;border-radius:22px;box-shadow:8px 8px 0 #0f1130;padding:18px;color:#0f1130}
-.kbox table th{color:#5b5e7d;border-color:#0f1130}
-.kbox td{border-color:#ececf5}
-.kbox tbody tr:hover{background:#f3f3fb}
-.kbox .empty{border-color:#d9d9ea;color:#5b5e7d}
+.kolband .btn{border-color:var(--pink);background:transparent;color:#fff}
+.kolband .btn.primary{background:var(--pink);color:#fff}
+.kbox{align-self:start;background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--pink);padding:18px;color:var(--ink)}
+.kbox table th{color:var(--mute);border-color:var(--line)}
+.kbox td{border-color:var(--line)}
+.kbox tbody tr:hover{background:var(--soft)}
+.kbox .empty{border-color:var(--line);color:var(--mute)}
 
 /* dialogs */
-dialog{border:3px solid var(--ink);border-radius:22px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--paper);color:var(--ink);box-shadow:8px 8px 0 var(--ink)}
-dialog::backdrop{background:rgba(15,17,48,.55)}
+dialog{border:2px solid var(--line);border-radius:22px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:8px 8px 0 var(--pink)}
+dialog::backdrop{background:rgba(4,5,12,.75)}
 dialog form{padding:22px;display:grid;gap:14px}
 dialog h3{font-size:22px;font-weight:800}
 label{display:grid;gap:6px;font-weight:600;font-size:15px}
@@ -173,7 +174,7 @@ textarea.in{min-height:120px;resize:vertical}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 
-footer{background:#0f1130;color:#d8d9f2;font-size:14px}
+footer{background:var(--sh);color:#d8d9f2;font-size:14px}
 footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;padding-block:28px}
 footer a{color:#fff}
 
@@ -186,16 +187,16 @@ footer a{color:#fff}
 .bars i{grid-column:1/-1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden;display:block}
 .bars i b{display:block;height:100%;border-radius:9px;background:var(--ink);transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards}
 .oplist{display:grid;gap:8px}
-.op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;background:var(--paper);text-align:left}
+.op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;background:var(--soft);text-align:left}
 .op:hover,.op.on{border-color:var(--ink)}
 .op .sw{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
 .op small{grid-column:2/-1;color:var(--mute);font-size:13px}
 .rug{border:3px solid var(--red);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--red) 10%,var(--paper))}
 .rug b{font:800 22px var(--d);color:var(--red)}
-.band{font:800 13px var(--d);padding:4px 10px;border-radius:99px;color:#0f1130}
+.bandp{font:800 13px var(--d);padding:4px 10px;border-radius:99px;color:#0f1130}
 @media (max-width:980px){.og{grid-template-columns:minmax(0,1fr)}}
 /* motion */
-.tick{background:#0f1130;color:#fff;overflow:hidden;border-bottom:2px solid #0f1130;white-space:nowrap;font-size:14px;font-weight:600}
+.tick{background:var(--sh);color:#fff;overflow:hidden;border-bottom:2px solid #0f1130;white-space:nowrap;font-size:14px;font-weight:600}
 .tick .tr{display:inline-flex;gap:28px;padding:8px 0;animation:mq 60s linear infinite;will-change:transform}
 .tick:hover .tr{animation-play-state:paused}
 .tick button{background:none;border:0;color:#fff;font-weight:600;padding:0;display:inline-flex;gap:6px;align-items:center}
@@ -231,11 +232,11 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
 .hl em{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes grow{from{transform:scaleX(0)}}
 .kolband{position:relative;overflow:hidden}
-.kolband::after{content:"KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL";position:absolute;left:0;bottom:-.18em;font:900 clamp(80px,14vw,200px)/1 var(--d);color:transparent;-webkit-text-stroke:2px rgba(15,17,48,.18);white-space:nowrap;animation:mq 40s linear infinite;pointer-events:none;z-index:0}
+.kolband::after{content:"KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL";position:absolute;left:0;bottom:-.18em;font:900 clamp(80px,14vw,200px)/1 var(--d);color:transparent;-webkit-text-stroke:2px rgba(255,61,139,.16);white-space:nowrap;animation:mq 40s linear infinite;pointer-events:none;z-index:0}
 .kolband .wrap{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .w,.hero .lead,.hero form.ca{opacity:1;transform:none}}
 .gmc{display:none}body.gm .gmc{display:table-cell}
-.feed{grid-column:1/-1;background:#0f1130;color:#fff;border:3px solid #0f1130;border-radius:22px;padding:18px;box-shadow:8px 8px 0 #fff}
+.feed{grid-column:1/-1;background:var(--sh);color:#fff;border:2px solid var(--line);border-radius:22px;padding:18px;box-shadow:8px 8px 0 var(--pink)}
 .feed h3{font-size:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .feed .hotk{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .feed .hotk button{background:var(--pink);border:2px solid #fff;color:#fff;border-radius:99px;padding:6px 12px;font-weight:700}
@@ -570,7 +571,7 @@ $('#sortSel').addEventListener('change',e=>{S.sort=e.target.value;renderHot()});
 $('#hotBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ca]');if(tr)check(tr.dataset.ca)});
 
 /* ===== CA check ===== */
-const KIND={dev:['#ffd60a','Dev / creator'],kol:['#ff3d8b','KOL'],rat:['#ff8a00','Sniper / bundler / insider'],sm:['#00c2a8','Smart money'],lp:['#2a3cff','Pool / LP'],lock:['#12b76a','Khoá / burn'],cex:['#9aa0c8','Sàn / contract'],h:['#0f1130','Holder']};
+const KIND={dev:['#ffd60a','Dev / creator'],kol:['#ff3d8b','KOL'],rat:['#ff8a00','Sniper / bundler / insider'],sm:['#00c2a8','Smart money'],lp:['#2a3cff','Pool / LP'],lock:['#12b76a','Khoá / burn'],cex:['#9aa0c8','Sàn / contract'],h:['#5d6396','Holder']};
 
 async function solHolders(mint){
   const url=solRpc();
@@ -864,7 +865,7 @@ function opHtml(R){
   const an=R.an,big=an.ops[0],multi=an.ops.filter(o=>o.wallets.length>1);
   const bv=BANDVN[an.band]||BANDVN.RISKY,imp=an.head.impact,side=an.side||[];
   const col=k=>{const v=an.parts[k]/an.C.WEIGHTS[k];return v>=.7?'var(--grn)':v>=.35?'var(--yel)':'var(--red)'};
-  return `<h3><span class="dot" style="background:var(--ink)"></span>Ai thật sự cầm token <span class="band" style="background:${bv[1]}">${bv[0]}${an.score!=null?' · '+an.score+'/100':''}</span></h3>
+  return `<h3><span class="dot" style="background:var(--ink)"></span>Ai thật sự cầm token <span class="bandp" style="background:${bv[1]}">${bv[0]}${an.score!=null?' · '+an.score+'/100':''}</span></h3>
   <p class="big">${an.H.length} ví top là <em>${an.ops.length} người chơi</em>. Nhóm lớn nhất giữ ${((big?.share||0)*100).toFixed(1)}% lượng lưu hành${imp!=null?`, xả hết thì giá rơi <em>${(imp*100).toFixed(0)}%</em>`:''}.</p>
   <div class="og">
     <div><p class="mute" style="font-size:14px;margin-bottom:10px">Điểm theo 5 phần, tổng 100</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k=>`<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k]/an.C.WEIGHTS[k]*100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
@@ -899,7 +900,7 @@ function drawBubOps(R){
     const ring=g.single?'':`<circle cx="${g.x}" cy="${g.y}" r="${g.R}" fill="${g.col}" fill-opacity=".14" stroke="${g.col}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
     const lab=!g.single&&g.R>30?`<text x="${g.x}" y="${g.y-g.R-5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="var(--ink)">Nhóm ${n} · ${(g.o.share*100).toFixed(1)}%</text>`:'';
     return `<g class="grp" data-op="${g.o?g.o.rank:''}">${ring}${lab}`+g.B.map(b=>{const i=idx++,k=kmap[b.h.addr]||'h',c=g.single?KIND[k][0]:g.col;rows.push({i,h:b.h,c,grp:n?'N'+n:''});
-      const x=g.x+b.x,y=g.y+b.y,t=b.r>18?`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(13,b.r*.4)}" fill="${c==='#0f1130'||c==='#2a3cff'?'#fff':'#0f1130'}" pointer-events="none">${pct(b.h).toFixed(1)}%</text>`:'';
+      const x=g.x+b.x,y=g.y+b.y,t=b.r>18?`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(13,b.r*.4)}" fill="${c==='#5d6396'||c==='#2a3cff'||c==='#7d8bff'?'#fff':'#0f1130'}" pointer-events="none">${pct(b.h).toFixed(1)}%</text>`:'';
       return `<g data-i="${i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(i*.03).toFixed(2)}s`}"><circle cx="${x}" cy="${y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="1.8"><title>${esc(b.h.addr)} · ${pct(b.h).toFixed(2)}%${b.h.label?' · '+esc(b.h.label):''}</title></circle>${t}</g>`}).join('')+'</g>'}).join('');
   rows.sort((a,b)=>pct(b.h)-pct(a.h));
   const mx=Math.max(...rows.map(r=>pct(r.h)),.01);
@@ -931,8 +932,8 @@ function drawBub(R){
   const fg={};B.forEach(b=>{if(b.fund&&b.k!=='lp')(fg[b.fund]=fg[b.fund]||[]).push(b)});
   const links=Object.values(fg).filter(g=>g.length>1&&g.length<=6).flatMap(g=>g.slice(1).map(b=>`<line x1="${g[0].x}" y1="${g[0].y}" x2="${b.x}" y2="${b.y}" stroke="#ff8a00" stroke-width="2.5" stroke-dasharray="4 4" pointer-events="none"/>`));
   R.clusters=Object.values(fg).filter(g=>g.length>1&&g.length<=6).length;
-  svg.innerHTML=B.map(b=>{const c=KIND[b.k][0];const lab=b.r>20?`<text x="${b.x}" y="${b.y+5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(15,b.r*.42)}" fill="${b.k==='dev'||b.k==='lock'?'#0f1130':'#fff'}" pointer-events="none">${b.pct.toFixed(1)}%</text>`:'';
-    return `<g data-i="${b.i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(B.indexOf(b)*.04).toFixed(2)}s`}"><circle cx="${b.x+3}" cy="${b.y+4}" r="${b.r}" fill="var(--ink)" opacity=".18"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="2"><title>${esc(b.addr)} · ${b.pct.toFixed(2)}%${b.tag?' · '+esc(b.tag):''}</title></circle>${lab}</g>`}).join('');
+  svg.innerHTML=B.map(b=>{const c=KIND[b.k][0];const lab=b.r>20?`<text x="${b.x}" y="${b.y+5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(15,b.r*.42)}" fill="${b.k==='dev'||b.k==='lock'||b.k==='sm'||b.k==='rat'?'#0f1130':'#fff'}" pointer-events="none">${b.pct.toFixed(1)}%</text>`:'';
+    return `<g data-i="${b.i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(B.indexOf(b)*.04).toFixed(2)}s`}"><circle cx="${b.x+3}" cy="${b.y+4}" r="${b.r}" fill="#000" opacity=".45"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="2"><title>${esc(b.addr)} · ${b.pct.toFixed(2)}%${b.tag?' · '+esc(b.tag):''}</title></circle>${lab}</g>`}).join('');
   svg.insertAdjacentHTML('beforeend',links.join(''));
   const kolName=a=>S.kols.find(k=>same(k.addr,a))?.name;
   hl.innerHTML=hs.map(h=>`<div data-i="${h.i}"><span class="mute">${h.i+1}</span><span title="${esc(h.addr)}">${esc(kolName(h.addr)||h.tag||short(h.addr))}<em style="width:${Math.max(2,h.pct/max*100)}%;background:${KIND[h.k][0]}"></em></span><b class="r" style="text-align:right">${h.pct.toFixed(2)}%</b></div>`).join('');
