@@ -4,13 +4,19 @@ Dán CA để soi narrative, bubble map holder, KOL đang cầm (kèm lãi lỗ)
 
 ## Deploy (Vercel)
 1. Import repo này trên https://vercel.com/new
-2. Environment Variables: `GMGN_API_KEY` = key lấy từ https://gmgn.ai/ai
-3. Deploy
+2. Deploy (key GMGN đã có sẵn trong `js/api.js`, đổi trong nút ⚙ trên trang nếu cần)
 
 Không có key GMGN trang vẫn chạy bằng DexScreener, GeckoTerminal, GoPlus và RPC công khai.
 
 ## Cấu trúc
-- `index.html`: giao diện và luồng gọi dữ liệu (DexScreener, GeckoTerminal, GoPlus, GMGN, RPC).
-- `js/engine.js`: lõi phân tích holder thuần, không gọi mạng. Gộp ví thành người chơi (union-find qua nguồn tiền 3 bước, chuyển token trực tiếp, pack), mức sập giá 1-(R/(R+q))², điểm 0–100, dự phóng rug, ví phụ KOL. Ý tưởng từ crawlscan và aiagentzoo (MIT).
-- `js/exchanges.js`: danh sách ví sàn Solana để không nối ví qua sàn (nguồn aiagentzoo, MIT).
-- `api/gmgn.js`: proxy chỉ-đọc tới GMGN OpenAPI cho bản deploy trên Vercel.
+- `index.html`: khung trang. `css/app.css`: giao diện tối.
+- `js/util.js`: tiện ích chung (DOM, định dạng số, lưu trữ).
+- `js/api.js`: mọi lời gọi mạng. GMGN gọi thẳng từ trình duyệt (GMGN cho phép CORS), có hàng đợi ưu tiên và rate limit đồng bộ theo `X-RateLimit-Remaining`; nếu GMGN khoá key tạm thời, trang tự chuyển sang DexScreener + GoPlus.
+- `js/engine.js`: lõi phân tích holder thuần. Gộp ví thành người chơi (nguồn tiền 3 bước, chuyển token, pack), mức sập giá 1-(R/(R+q))², điểm 0–100, dự phóng rug, ví phụ KOL. Ý tưởng từ crawlscan và aiagentzoo (MIT).
+- `js/verdict.js`: gộp tín hiệu 6 mảng (hợp đồng, giao dịch, người cầm, dev, cộng đồng, KOL) thành kết luận xanh/vàng/đỏ + 3 lý do.
+- `js/report.js`: soi một CA và vẽ báo cáo. `js/share.js`: ảnh chia sẻ 1200×675.
+- `js/app.js`: bảng hot, luồng KOL, watchlist, cảnh báo (trình duyệt + Telegram), danh sách KOL.
+- `js/exchanges.js`: danh sách ví sàn Solana (nguồn aiagentzoo, MIT).
+- `api/gmgn.js`: proxy chỉ-đọc cũ, không còn bắt buộc.
+
+Cảnh báo chỉ chạy khi trang đang mở. Muốn nhận 24/7 cần một server hoặc cron riêng.

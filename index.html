@@ -8,249 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;
---paper:#0a0c1b;--card:#12152b;--ink:#f1f0ff;--mute:#9a9cc2;--sh:#04050c;
---line:#262a4d;--soft:#1b1f3e;
---blue:#3b4dff;--blue2:#151b6e;--pink:#ff3d8b;--yel:#ffd60a;--grn:#12b76a;--red:#ff4d3d;
---d:'Unbounded',system-ui,sans-serif;--b:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif}
-:root[data-theme]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--b);overflow-x:clip;font-variant-numeric:tabular-nums}
-a{color:inherit}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-.wrap{max-width:1280px;margin:0 auto;padding-inline:max(16px,4vw)}
-.band{padding-block:clamp(28px,4vw,56px)}
-h1,h2,h3{font-family:var(--d);line-height:1.05;margin:0}
-h2{font-size:clamp(26px,3.4vw,40px);font-weight:800}
-h3{font-size:17px;font-weight:600}
-.mute{color:var(--mute)}
-.scroll{overflow-x:auto}
-
-/* nav */
-nav{position:sticky;top:0;z-index:20;background:var(--blue2);color:#fff;border-bottom:2px solid #0f1130}
-nav .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
-.logo{font:900 22px var(--d);letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:8px}
-.logo i{width:22px;height:22px;border-radius:50%;background:var(--pink);box-shadow:9px -5px 0 -3px var(--yel);display:inline-block}
-nav .links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-nav .links a,nav .links button{background:none;border:0;color:#fff;text-decoration:none;padding:10px 12px;border-radius:99px;font-weight:600;min-height:44px}
-nav .links a:hover,nav .links button:hover{background:rgba(255,255,255,.14)}
-
-/* hero */
-.hero{background:var(--blue2);color:#fff;position:relative;overflow:hidden;border-bottom:3px solid #0f1130}
-.hero::before{content:"";position:absolute;inset:0;opacity:.22;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(32px,5vw,72px);position:relative}
-.hero h1{font-size:clamp(38px,6.2vw,80px);font-weight:900;letter-spacing:-.03em}
-.hero p.lead{font-size:clamp(16px,1.5vw,19px);max-width:34em;margin:18px 0 26px;opacity:.92}
-form.ca{display:flex;background:#fff;border:3px solid #0f1130;border-radius:18px;box-shadow:6px 6px 0 #0f1130;overflow:hidden}
-form.ca input{flex:1;border:0;padding:16px 18px;font-size:17px;color:#0f1130;background:#fff;outline:none}
-form.ca button{border:0;border-left:3px solid #0f1130;background:var(--pink);color:#fff;font:800 16px var(--d);padding:0 22px;min-height:56px}
-form.ca button:hover{background:#ff5c9e}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600;min-height:36px}
-.chip:hover{background:rgba(255,255,255,.14)}
-.hero svg{width:100%;height:auto;display:block;overflow:visible}
-.float{animation:fl 7s ease-in-out infinite alternate}
-.float:nth-child(2n){animation-duration:9s;animation-direction:alternate-reverse}
-.float:nth-child(3n){animation-duration:11s}
-@keyframes fl{to{transform:translate(6px,-10px)}}
-@media (prefers-reduced-motion:reduce){.float,.live i{animation:none!important}}
-
-/* report */
-#report{border-bottom:3px solid var(--ink)}
-#report[hidden]{display:none}
-.thead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.thead img{width:64px;height:64px;border-radius:18px;border:3px solid var(--ink);object-fit:cover;background:var(--soft)}
-.thead .ph{width:64px;height:64px;border-radius:18px;border:3px solid var(--ink);background:var(--pink);display:grid;place-items:center;font:900 24px var(--d);color:#fff}
-.thead h2 small{font:600 16px var(--b);color:var(--mute);margin-left:8px}
-.addr{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
-.addr button,.btn{border:2px solid var(--ink);background:var(--paper);border-radius:10px;padding:6px 12px;font-weight:600;min-height:36px}
-.btn.primary{background:var(--ink);color:var(--paper)}
-.btn:hover,.addr button:hover{background:var(--soft)}
-.btn.primary:hover{background:var(--blue);border-color:var(--blue);color:#fff}
-.risk{margin-left:auto;display:flex;align-items:center;gap:14px;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:10px 18px 10px 10px;box-shadow:5px 5px 0 var(--pink)}
-.risk b{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font:900 22px var(--d);color:#0f1130}
-.risk span{font:800 18px var(--d);display:block}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;background:var(--card);border:2px solid var(--line);border-radius:16px;margin:26px 0;overflow:hidden}
-.stats div{padding:14px 16px;border-right:1px solid var(--line)}
-.stats div:last-child{border-right:0}
-.stats small{display:block;color:var(--mute);font-size:13px}
-.stats strong{font:800 20px var(--b);letter-spacing:-.01em}
-.up{color:var(--grn)}.dn{color:var(--red)}
-.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:18px}
-.card{border:2px solid var(--line);border-radius:20px;padding:20px;background:var(--card);display:flex;flex-direction:column;gap:12px}
-.card h3{display:flex;align-items:center;gap:10px}
-.card h3 .dot{width:14px;height:14px;border-radius:50%;flex:none}
-.card p{margin:0}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.tag.hot{background:var(--pink);color:#fff;border-color:var(--pink)}
-.tag.warn{background:var(--yel);color:#0f1130;border-color:var(--yel)}
-.links2{display:flex;flex-wrap:wrap;gap:8px}
-.links2 a{font-size:14px;font-weight:600;border:2px solid var(--ink);border-radius:99px;padding:5px 12px;text-decoration:none}
-.links2 a:hover{background:var(--yel);color:#0f1130}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.checks li{display:flex;gap:10px;align-items:baseline;font-size:15px}
-.checks li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--grn);transform:translateY(-1px)}
-.checks li.w::before{background:var(--yel)}.checks li.b::before{background:var(--red)}.checks li.n::before{background:var(--line)}
-#bub{width:100%;height:360px;display:block}
-#bub.ops{height:400px}
-#bub circle{cursor:pointer;transition:opacity .15s}
-.hl{display:grid;gap:4px;max-height:220px;overflow:auto;font-size:14px}
-.hl div{display:grid;grid-template-columns:22px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:3px 4px;border-radius:8px}
-.hl div.on{background:var(--soft)}
-.hl em{font-style:normal;height:8px;border-radius:9px;display:block}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.kolrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
-.kolrow b{font-weight:700}
-.kolrow small{color:var(--mute);grid-column:1/-1;font-size:13px}
-.empty{border:2px dashed var(--line);border-radius:14px;padding:16px;color:var(--mute);font-size:15px}
-.load{color:var(--mute);font-size:15px}
-.load::after{content:"";display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-left:8px;animation:sp .8s linear infinite;vertical-align:-1px}
-@keyframes sp{to{transform:rotate(1turn)}}
-
-/* board */
-.bhead{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.live{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--mute)}
-.live i{width:10px;height:10px;border-radius:50%;background:var(--grn);animation:pl 1.4s ease-in-out infinite}
-@keyframes pl{50%{opacity:.25}}
-.seg{display:inline-flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;flex-wrap:wrap}
-.seg button{border:0;background:var(--paper);padding:8px 14px;font-weight:600;min-height:42px;border-right:1px solid var(--line)}
-.seg button:last-child{border-right:0}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.ctrls{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
-select{border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:8px 12px;min-height:44px;font-weight:600;font-size:16px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:10px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
-td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
-td.r,th.r{text-align:right}
-tbody tr{cursor:pointer}
-tbody tr:hover{background:var(--soft)}
-.tk{display:flex;align-items:center;gap:10px}
-.tk img,.tk .ph2{width:32px;height:32px;border-radius:10px;object-fit:cover;flex:none;background:var(--soft);border:1px solid var(--line)}
-.tk .ph2{display:grid;place-items:center;font:800 12px var(--d);color:#fff;background:var(--blue)}
-.tk b{display:block;font-weight:700;max-width:16ch;overflow:hidden;text-overflow:ellipsis}
-.tk small{color:var(--mute);font-size:13px}
-.ch{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff}
-.ch.solana{background:#9945ff}.ch.bsc{background:#e8a800;color:#0f1130}.ch.robinhood{background:#00c805;color:#0f1130}
-.rank{font:800 15px var(--d);color:var(--mute)}
-.flash{animation:fs 1.2s}
-@keyframes fs{0%{background:var(--yel)}100%{background:transparent}}
-.metas{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:22px;scroll-snap-type:x mandatory}
-.meta{flex:none;scroll-snap-align:start;border:2px solid var(--line);border-radius:16px;padding:10px 14px;min-width:170px;background:var(--card);text-align:left}
-.meta b{display:block;font:700 15px var(--d)}
-.meta small{color:var(--mute);font-size:13px}
-.note{font-size:13px;color:var(--mute);margin-top:12px}
-
-/* kol band */
-.kolband{background:#240a22;color:#fbe9f3;border-top:3px solid var(--pink);border-bottom:3px solid var(--sh)}
-.kolband h2{color:var(--pink)}
-.kolband .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(20px,4vw,48px)}
-.kolband h2{font-size:clamp(30px,4.4vw,56px);font-weight:900}
-.kolband p{max-width:32em}
-.kolband .btn{border-color:var(--pink);background:transparent;color:#fff}
-.kolband .btn.primary{background:var(--pink);color:#fff}
-.kbox{align-self:start;background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--pink);padding:18px;color:var(--ink)}
-.kbox table th{color:var(--mute);border-color:var(--line)}
-.kbox td{border-color:var(--line)}
-.kbox tbody tr:hover{background:var(--soft)}
-.kbox .empty{border-color:var(--line);color:var(--mute)}
-
-/* dialogs */
-dialog{border:2px solid var(--line);border-radius:22px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:8px 8px 0 var(--pink)}
-dialog::backdrop{background:rgba(4,5,12,.75)}
-dialog form{padding:22px;display:grid;gap:14px}
-dialog h3{font-size:22px;font-weight:800}
-label{display:grid;gap:6px;font-weight:600;font-size:15px}
-label small{font-weight:400;color:var(--mute)}
-.in{border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--paper);min-height:44px;width:100%}
-textarea.in{min-height:120px;resize:vertical}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
-#toast.on{opacity:1}
-
-footer{background:var(--sh);color:#d8d9f2;font-size:14px}
-footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;padding-block:28px}
-footer a{color:#fff}
-
-.opc{grid-column:1/-1;margin-top:18px}
-.opc .big{font:800 clamp(22px,2.6vw,32px)/1.15 var(--d);margin:0}
-.opc .big em{font-style:normal;color:var(--pink)}
-.og{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:22px;margin-top:6px}
-.bars{display:grid;gap:10px}
-.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
-.bars i{grid-column:1/-1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden;display:block}
-.bars i b{display:block;height:100%;border-radius:9px;background:var(--ink);transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards}
-.oplist{display:grid;gap:8px}
-.op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;background:var(--soft);text-align:left}
-.op:hover,.op.on{border-color:var(--ink)}
-.op .sw{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
-.op small{grid-column:2/-1;color:var(--mute);font-size:13px}
-.rug{border:3px solid var(--red);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--red) 10%,var(--paper))}
-.rug b{font:800 22px var(--d);color:var(--red)}
-.bandp{font:800 13px var(--d);padding:4px 10px;border-radius:99px;color:#0f1130}
-@media (max-width:980px){.og{grid-template-columns:minmax(0,1fr)}}
-/* motion */
-.tick{background:var(--sh);color:#fff;overflow:hidden;border-bottom:2px solid #0f1130;white-space:nowrap;font-size:14px;font-weight:600}
-.tick .tr{display:inline-flex;gap:28px;padding:8px 0;animation:mq 60s linear infinite;will-change:transform}
-.tick:hover .tr{animation-play-state:paused}
-.tick button{background:none;border:0;color:#fff;font-weight:600;padding:0;display:inline-flex;gap:6px;align-items:center}
-.tick .up{color:#3ee08f}.tick .dn{color:#ff7a6b}
-@keyframes mq{to{transform:translateX(-50%)}}
-.hero h1 .w{display:inline-block;opacity:0;transform:translateY(.5em) rotate(4deg);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes rise{to{opacity:1;transform:none}}
-.hero .lead,.hero form.ca{opacity:0;animation:rise .7s .55s cubic-bezier(.2,.8,.2,1) forwards;transform:translateY(14px)}
-.hero form.ca{animation-delay:.7s}
-.hero svg g.pb{transform-box:fill-box;transform-origin:center;animation:pop .6s cubic-bezier(.3,1.6,.5,1) backwards}
-@keyframes pop{from{transform:scale(0)}}
-.hero svg .par{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.hero svg line{animation:dash 3s linear infinite}
-@keyframes dash{to{stroke-dashoffset:-32}}
-.hero .sticker{position:absolute;right:max(16px,4vw);bottom:22px;width:96px;height:96px;animation:spin 18s linear infinite;pointer-events:none}
-@keyframes spin{to{transform:rotate(1turn)}}
-.btn,.addr button,form.ca button,.seg button,.meta{transition:transform .15s,box-shadow .15s,background .15s}
-.btn:hover,.meta:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
-.btn:active,.meta:active{transform:none;box-shadow:none}
-form.ca:focus-within{box-shadow:9px 9px 0 var(--pink);transform:translate(-3px,-3px)}
-form.ca{transition:box-shadow .2s,transform .2s}
-.in-up{animation:inup .55s cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes inup{from{opacity:0;transform:translateY(18px)}}
-#bub g.b{transform-box:fill-box;transform-origin:center;animation:pop .55s cubic-bezier(.3,1.6,.5,1) backwards}
-#bub g.b>circle:nth-child(2){animation:bob 5s ease-in-out infinite alternate}
-@keyframes bob{to{transform:translateY(-3px)}}
-.risk b{position:relative}
-.risk svg{position:absolute;inset:-6px;width:74px;height:74px;transform:rotate(-90deg)}
-.risk svg circle{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
-tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
-@keyframes fu{0%{background:rgba(18,183,106,.28)}100%{background:transparent}}
-@keyframes fd{0%{background:rgba(255,77,61,.25)}100%{background:transparent}}
-.hl em{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes grow{from{transform:scaleX(0)}}
-.kolband{position:relative;overflow:hidden}
-.kolband::after{content:"KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL KOL";position:absolute;left:0;bottom:-.18em;font:900 clamp(80px,14vw,200px)/1 var(--d);color:transparent;-webkit-text-stroke:2px rgba(255,61,139,.16);white-space:nowrap;animation:mq 40s linear infinite;pointer-events:none;z-index:0}
-.kolband .wrap{position:relative;z-index:1}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .w,.hero .lead,.hero form.ca{opacity:1;transform:none}}
-.gmc{display:none}body.gm .gmc{display:table-cell}
-.feed{grid-column:1/-1;background:var(--sh);color:#fff;border:2px solid var(--line);border-radius:22px;padding:18px;box-shadow:8px 8px 0 var(--pink)}
-.feed h3{font-size:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.feed .hotk{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.feed .hotk button{background:var(--pink);border:2px solid #fff;color:#fff;border-radius:99px;padding:6px 12px;font-weight:700}
-.fl{display:grid;gap:6px;max-height:420px;overflow:auto}
-.fi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);cursor:pointer;animation:inup .4s backwards}
-.fi:hover{background:rgba(255,255,255,.14)}
-.fi .sd{font:800 12px var(--d);padding:4px 8px;border-radius:8px}
-.fi .sd.b{background:#12b76a;color:#0f1130}.fi .sd.s{background:#ff4d3d;color:#fff}
-.fi small{color:#a3a5c7}
-.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.kolrow .pnl{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
-@media (max-width:980px){.grid3{grid-template-columns:minmax(0,1fr)}.hero .wrap,.kolband .wrap{grid-template-columns:minmax(0,1fr)}.risk{margin-left:0}}
-@media (max-width:600px){.hero svg{max-height:260px}table{font-size:13px}.hide-s{display:none}form.ca button{padding:0 14px;font-size:14px}.stats strong{font-size:17px}}
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <nav>
@@ -258,8 +16,10 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
     <a class="logo" href="#"><i></i>soi.</a>
     <div class="links">
       <a href="#board">Bảng hot</a>
+      <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
       <a href="#kol">KOL</a>
-      <button type="button" id="openSet">Cài đặt API</button>
+      <button type="button" id="openAl">🔔 Cảnh báo</button>
+      <button type="button" id="openSet" aria-label="Cài đặt">⚙</button>
     </div>
   </div>
 </nav>
@@ -269,7 +29,7 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
   <div class="wrap">
     <div>
       <h1 id="h1">Dán CA.<br>Soi tận đáy ví.</h1>
-      <p class="lead">Narrative, bubble map holder, KOL nào đang cầm và token có an toàn không. Solana, BSC và Robinhood chain trong một ô.</p>
+      <p class="lead">Một màn hình trả lời 4 câu: có bị rug không, ai thật sự cầm, KOL nào đang vào, và có nên mua không. Solana, BSC, Robinhood chain.</p>
       <form class="ca" id="caForm" autocomplete="off">
         <input id="caIn" placeholder="Dán contract address…" aria-label="Contract address" spellcheck="false">
         <button type="submit">Soi</button>
@@ -311,6 +71,7 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
           <option value="txn">Nhiều lệnh nhất</option>
           <option value="mc">Vốn hoá lớn nhất</option>
           <option value="new">Mới nhất</option>
+          <option value="kol">Nhiều KOL nhất</option>
         </select>
       </div>
     </div>
@@ -325,6 +86,14 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
   </div>
 </section>
 
+<section id="watch" class="band">
+  <div class="wrap">
+    <div class="bhead"><div><h2>Watchlist</h2><p class="mute" style="margin:8px 0 0">Giá cập nhật mỗi 30 giây. Bật cảnh báo để biết ngay khi KOL mua token trong danh sách này.</p></div>
+      <button type="button" class="btn" onclick="document.getElementById('openAl').click()">🔔 Cài cảnh báo</button></div>
+    <div class="wl" id="wlBody"></div>
+  </div>
+</section>
+
 <section id="kol" class="kolband band">
   <div class="wrap">
     <div>
@@ -334,6 +103,7 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
       <div class="row" style="justify-content:flex-start;margin-top:18px">
         <button type="button" class="btn primary" id="addKol">Thêm ví KOL</button>
         <button type="button" class="btn" id="bulkKol">Dán cả danh sách</button>
+        <button type="button" class="btn" id="gmKol">Lấy KOL từ GMGN</button>
         <button type="button" class="btn" id="expKol">Sao chép danh sách</button>
       </div>
     </div>
@@ -347,7 +117,7 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
       <h3>KOL vừa vào lệnh <span class="live" style="color:#a3a5c7"><i></i><span id="feedTxt">Đang tải</span></span></h3>
       <div class="hotk" id="hotk"></div>
       <div class="fl" id="feed"></div>
-      <p class="note" style="color:#a3a5c7">Dữ liệu ví KOL do GMGN gắn nhãn, làm mới mỗi 30 giây. Bấm một lệnh để soi token đó.</p>
+      <p class="note" style="color:#a3a5c7">Dữ liệu ví KOL do GMGN gắn nhãn, làm mới mỗi 30 giây. Nút hồng là token được từ 2 KOL trở lên mua trong 1 giờ. Bấm một lệnh để soi.</p>
     </div>
   </div>
 </section>
@@ -355,7 +125,7 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
 <footer>
   <div class="wrap">
     <div><b style="font-family:var(--d)">soi.</b> Công cụ tham khảo, không phải lời khuyên đầu tư. DYOR.</div>
-    <div>Dữ liệu: <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>, RPC công khai hoặc Helius.</div>
+    <div>Dữ liệu: <a href="https://gmgn.ai" target="_blank" rel="noopener">GMGN</a>, <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Cách gộp ví học từ crawlscan và aiagentzoo.</div>
   </div>
 </footer>
 
@@ -378,622 +148,56 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
 </form></dialog>
 
 <dialog id="dlgSet"><form method="dialog" id="setForm">
-  <h3>Cài đặt API</h3>
-  <p class="mute" style="margin:0">Không bắt buộc. Trang chạy được với API miễn phí, nhưng thêm key Helius giúp bubble map Solana đầy đủ hơn và kiểm tra ví KOL không bị giới hạn.</p>
-  <label>Helius API key <small>miễn phí tại helius.dev, dùng cho Solana</small><input class="in" id="sHelius" spellcheck="false"></label>
-  <label>RPC BSC <small>mặc định dùng publicnode</small><input class="in" id="sBsc" spellcheck="false"></label>
-  <label>RPC Robinhood chain <small>dán RPC URL để kiểm tra ví KOL trên Robinhood</small><input class="in" id="sRh" spellcheck="false"></label>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn primary" id="setSave" value="ok">Lưu</button></div>
+  <h3>Cài đặt</h3>
+  <p class="mute" style="margin:0">Trang đã có sẵn key GMGN. Chỉ điền ô dưới nếu bạn muốn dùng key riêng (lưu trong trình duyệt này).</p>
+  <label>GMGN API key <small>để trống = dùng key mặc định</small><input class="in" id="sGmgn" spellcheck="false" placeholder="gmgn_..."></label>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn primary" value="ok">Lưu</button></div>
+</form></dialog>
+
+<dialog id="dlgAl" class="wide"><form method="dialog" id="alForm">
+  <h3>🔔 Cảnh báo KOL</h3>
+  <p class="mute" style="margin:0">Trang đọc luồng lệnh KOL của GMGN mỗi 30 giây và báo khi khớp luật. Cảnh báo chỉ chạy khi trang đang mở (có thể để ở tab nền).</p>
+  <div class="tg">
+    <label class="ck"><input type="checkbox" id="aWl"> KOL mua token trong watchlist</label>
+    <label class="ck"><input type="checkbox" id="aMulti"> 3 KOL trở lên cùng mua một token trong 15 phút</label>
+    <label class="ck"><input type="checkbox" id="aMine"> Ví trong danh sách KOL của tôi mua bất kỳ token nào</label>
+    <label>Bỏ qua lệnh nhỏ hơn (USD)<input class="in" id="aMin" type="number" min="0" step="10"></label>
+  </div>
+  <label class="ck"><input type="checkbox" id="aNotify"> Thông báo trên trình duyệt / điện thoại</label>
+  <details><summary><b>Gửi vào Telegram</b> <small class="mute">không bắt buộc</small></summary>
+    <ol class="small mute" style="padding-left:18px;margin:8px 0">
+      <li>Nhắn <b>@BotFather</b> trên Telegram, gõ /newbot, lấy bot token.</li>
+      <li>Nhắn một tin bất kỳ cho bot vừa tạo.</li>
+      <li>Nhắn <b>@userinfobot</b> để lấy chat id của bạn.</li>
+    </ol>
+    <div class="g2"><label>Bot token<input class="in" id="aTok" spellcheck="false" placeholder="123456:ABC..."></label><label>Chat id<input class="in" id="aChat" spellcheck="false" placeholder="123456789"></label></div>
+    <button type="button" class="btn" id="aTest" style="margin-top:8px">Gửi tin thử</button>
+  </details>
+  <h3 style="font-size:15px;margin-top:6px">Cảnh báo gần đây</h3>
+  <div class="fl" id="alLog" style="max-height:200px"></div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Đóng</button><button class="btn primary" value="ok">Lưu</button></div>
+</form></dialog>
+
+<dialog id="dlgShare" class="wide"><form method="dialog">
+  <h3>Ảnh chia sẻ</h3>
+  <div id="shareImg" class="shimg"></div>
+  <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
+    <button type="button" class="btn primary" id="shareDl">Tải PNG</button>
+    <button type="button" class="btn" id="shareCopy">Sao chép ảnh</button>
+    <a class="btn" id="shareX" href="#" target="_blank" rel="noopener">Đăng lên X</a>
+    <button type="button" class="btn" id="shareTxt">Sao chép chữ</button>
+    <button class="btn" value="cancel" style="margin-left:auto">Đóng</button>
+  </div>
 </form></dialog>
 
 <div id="toast" role="status"></div>
 <script src="js/exchanges.js"></script>
+<script src="js/util.js"></script>
+<script src="js/api.js"></script>
 <script src="js/engine.js"></script>
-
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
-const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
-const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Đã sao chép')}catch(e){toast('Không sao chép được')}};
-
-const S={keys:ld('soi.keys',{helius:'',bsc:'',rh:''}),kols:ld('soi.kols',[]),hits:ld('soi.hits',{}),recent:ld('soi.recent',[]),chain:'all',tf:'h24',sort:'vol',hot:[],prev:{}};
-const CH={solana:'Solana',bsc:'BSC',robinhood:'Robinhood'};
-const GT={solana:'solana',bsc:'bsc',robinhood:'robinhood'};
-const GP={bsc:'56'};
-const DS='https://api.dexscreener.com';
-const solRpc=()=>S.keys.helius?`https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(S.keys.helius)}`:'https://solana-rpc.publicnode.com';
-const evmRpc=c=>c==='bsc'?(S.keys.bsc||'https://bsc-rpc.publicnode.com'):c==='robinhood'?S.keys.rh:'';
-const SKIP=new Set(['SOL','WSOL','USDC','USDT','WBNB','BNB','ETH','WETH','BUSD','USD1','FDUSD']);
-
-async function J(url,opt={},ms=12000){
-  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
-  try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
-  finally{clearTimeout(t)}
-}
-const rpc=(url,method,params)=>J(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}).then(r=>{if(r.error)throw new Error(r.error.message);return r.result});
-
-/* format */
-const num=(n,d=2)=>{n=+n;if(!isFinite(n))return '–';const a=Math.abs(n);if(a>=1e9)return (n/1e9).toFixed(d)+'B';if(a>=1e6)return (n/1e6).toFixed(d)+'M';if(a>=1e3)return (n/1e3).toFixed(1)+'K';return n.toFixed(a<10?2:0)};
-const usd=n=>isFinite(+n)&&n!==null?'$'+num(n):'–';
-const price=p=>{p=+p;if(!isFinite(p)||!p)return '–';if(p>=1)return '$'+p.toFixed(p>=100?0:3);const s=p.toFixed(20);const m=s.match(/^0\.(0*)(\d{1,4})/);if(!m)return '$'+p;const z=m[1].length;return z>=4?`$0.0<sub>${z}</sub>${m[2]}`:'$0.'+m[1]+m[2]};
-const pct=v=>{v=+v;if(!isFinite(v))return '<span class="mute">–</span>';return `<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toFixed(Math.abs(v)>=100?0:1)}%</span>`};
-const age=ts=>{if(!ts)return '–';const m=(Date.now()-ts)/6e4;if(m<60)return Math.max(1,m|0)+' phút';const h=m/60;if(h<48)return (h|0)+' giờ';const d=h/24;if(d<60)return (d|0)+' ngày';return (d/30|0)+' tháng'};
-const short=a=>a?a.slice(0,4)+'…'+a.slice(-4):'';
-const isEvm=a=>/^0x[0-9a-fA-F]{40}$/.test(a);
-const isSol=a=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
-const same=(a,b)=>!!a&&!!b&&(isEvm(a)?a.toLowerCase()===b.toLowerCase():a===b);
-const initials=s=>esc((s||'?').replace(/[^\p{L}\p{N}]/gu,'').slice(0,2).toUpperCase()||'?');
-
-/* hero art: decorative bubble cluster */
-{
-  const svg=$('#heroArt');const cols=['#ff3d8b','#ffd60a','#ffffff','#0f1130','#7d8bff'];
-  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const B=[{x:260,y:210,r:92,c:0}];
-  for(let i=0;i<46;i++){const rad=10+r()**2*58;for(let k=0;k<400;k++){const a=r()*6.283,d=40+r()*190;const x=260+Math.cos(a)*d*1.15,y=210+Math.sin(a)*d*.9;if(x-rad<4||x+rad>516||y-rad<4||y+rad>416)continue;if(B.every(b=>Math.hypot(b.x-x,b.y-y)>b.r+rad+5)){B.push({x,y,r:rad,c:(r()*5)|0});break}}}
-  const L=[];for(let i=1;i<B.length;i++){if(r()<.35){const j=(r()*i)|0;L.push(`<line x1="${B[i].x}" y1="${B[i].y}" x2="${B[j].x}" y2="${B[j].y}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 5"/>`)}}
-  svg.innerHTML=`<g class="par" data-d="6">`+L.join('')+`</g>`+B.map((b,i)=>`<g class="par" data-d="${(4+b.r/6).toFixed(1)}"><g class="pb" style="animation-delay:${(.15+i*.03).toFixed(2)}s"><g class="float"><circle cx="${b.x+4}" cy="${b.y+5}" r="${b.r}" fill="#0f1130" opacity=".35"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${cols[b.c]}" stroke="#0f1130" stroke-width="2.5"/><circle cx="${b.x-b.r*.35}" cy="${b.y-b.r*.38}" r="${b.r*.22}" fill="#fff" opacity="${b.c===2?0:.35}"/></g></g></g>`).join('')+
-  `<g class="par" data-d="12" font-family="Unbounded,sans-serif" font-weight="800"><text x="260" y="203" text-anchor="middle" font-size="26" fill="#fff">DEV</text><text x="260" y="232" text-anchor="middle" font-size="15" fill="#fff" opacity=".85">31.4%</text></g>`;
-}
-
-
-/* ===== GMGN (qua proxy /api/gmgn) ===== */
-const GM={on:false,proxy:false,key:'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d'};
-const GP_PATH={'token/info':'/v1/token/info','token/security':'/v1/token/security','market/token_top_holders':'/v1/market/token_top_holders','market/rank':'/v1/market/rank','user/kol':'/v1/user/kol','user/wallet_stats':'/v1/user/wallet_stats'};
-const GC={solana:'sol',bsc:'bsc',robinhood:'robinhood'};
-const GW={'token/info':1,'token/security':1,'market/token_top_holders':5,'market/rank':3,'user/kol':1,'user/wallet_stats':3};
-const bucket={t:5,at:Date.now()};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let gq=Promise.resolve();
-function gm(p,params={}){
-  const run=async()=>{
-    const w=GW[p]||1;
-    for(;;){const now=Date.now();bucket.t=Math.min(5,bucket.t+(now-bucket.at)/1000*5);bucket.at=now;if(bucket.t>=w){bucket.t-=w;break}await sleep((w-bucket.t)/5*1000+30)}
-    const qs=new URLSearchParams();
-    for(const [k,v] of Object.entries(params))(Array.isArray(v)?v:[v]).forEach(x=>qs.append(k,x));
-    for(let i=0;i<3;i++){
-      let r;
-      if(GM.proxy){qs.set('p',p);r=await fetch('/api/gmgn?'+qs)}
-      else{qs.set('timestamp',Math.floor(Date.now()/1000));qs.set('client_id',crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));r=await fetch('https://openapi.gmgn.ai'+GP_PATH[p]+'?'+qs,{headers:{'X-APIKEY':GM.key}})}
-      if(r.status===429){const rs=+r.headers.get('X-RateLimit-Reset');await sleep(rs?Math.max(500,rs*1000-Date.now()+300):1500);continue}
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||(j.code!==0&&j.code!=='0'&&j.code!==undefined))throw new Error(j.message||j.error||('GMGN '+r.status));
-      return j.data;
-    }
-    throw new Error('GMGN đang giới hạn tốc độ');
-  };
-  const pr=gq.then(run,run);gq=pr.catch(()=>{});return pr;
-}
-async function gmProbe(){
-  if(location.protocol!=='file:'){try{const r=await J('/api/gmgn?p=ping',{},5000);GM.proxy=GM.on=!!r.key}catch(e){}}
-  if(!GM.on){try{await gm('user/kol',{chain:'sol',limit:1});GM.on=true}catch(e){GM.on=false}}
-  document.body.classList.toggle('gm',GM.on);
-  if(GM.on){$('#srcNote').textContent='Nguồn: bảng trending của GMGN, kèm số ví KOL và smart money đang cầm. Tự làm mới mỗi 20 giây. Bấm một dòng để soi token đó.';$('#feedBox').hidden=false;loadFeed();setInterval(()=>{if(!document.hidden)loadFeed()},30000)}
-}
-const gmRow=(x,chain,tf)=>({chainId:chain,url:`https://gmgn.ai/${GC[chain]}/token/${x.address}`,baseToken:{address:x.address,symbol:x.symbol,name:x.name},info:{imageUrl:x.logo},priceUsd:x.price,
-  priceChange:{[tf]:+x.price_change_percent,m5:+x.price_change_percent5m,h1:+x.price_change_percent1h},volume:{[tf]:+x.volume},txns:{[tf]:{buys:+x.buys||0,sells:+x.sells||0}},
-  liquidity:{usd:+x.liquidity},marketCap:+x.market_cap,pairCreatedAt:(x.open_timestamp||x.creation_timestamp)*1000,_kol:x.renowned_count,_sm:x.smart_degen_count,_rug:x.rug_ratio});
-async function loadHotGM(){
-  const iv={m5:'5m',h1:'1h',h6:'6h',h24:'24h'}[S.tf];const chains=S.chain==='all'?['solana','bsc','robinhood']:[S.chain];const rows=[];let bad=0;
-  for(const c of chains){try{const d=await gm('market/rank',{chain:GC[c],interval:iv,limit:50});(d?.rank||[]).forEach(x=>rows.push(gmRow(x,c,S.tf)))}catch(e){bad++}}
-  if(!rows.length)throw new Error('GMGN không trả dữ liệu');
-  return {rows,ok:chains.length-bad,total:chains.length};
-}
-async function loadFeed(){
-  const all=[];
-  for(const c of ['solana','bsc']){try{const d=await gm('user/kol',{chain:GC[c],limit:40});(d?.list||[]).forEach(x=>{x._c=c;all.push(x)})}catch(e){}}
-  all.sort((a,b)=>b.timestamp-a.timestamp);
-  S.feedKols=S.feedKols||{};all.forEach(x=>{if(x.maker&&x.maker_info?.twitter_username)S.feedKols[x.maker]='@'+x.maker_info.twitter_username});
-  $('#feedTxt').textContent=all.length?`${all.length} lệnh gần nhất · ${new Date().toLocaleTimeString('vi-VN')}`:'Chưa lấy được dữ liệu';
-  const cnt={};all.filter(x=>x.side==='buy').forEach(x=>{const k=x.base_address;cnt[k]=cnt[k]||{sym:x.base_token?.symbol,set:new Set()};cnt[k].set.add(x.maker)});
-  $('#hotk').innerHTML=Object.entries(cnt).filter(([,v])=>v.set.size>1).sort((a,b)=>b[1].set.size-a[1].set.size).slice(0,8).map(([a,v])=>`<button type="button" data-ca="${esc(a)}">${esc(v.sym)} · ${v.set.size} KOL mua</button>`).join('');
-  $('#feed').innerHTML=all.slice(0,60).map(x=>{const n=x.maker_info?.twitter_username?'@'+x.maker_info.twitter_username:(x.maker_info?.name||short(x.maker));
-    return `<div class="fi" data-ca="${esc(x.base_address)}"><span class="sd ${x.side==='buy'?'b':'s'}">${x.side==='buy'?'MUA':'BÁN'}</span><div><b>${esc(n)}</b> <small>${x.side==='buy'?'vào':'ra'} ${esc(x.base_token?.symbol||short(x.base_address))} · ${esc(CH[x._c])}</small></div><div style="text-align:right"><b>${usd(x.amount_usd)}</b><br><small>${age(x.timestamp*1000)} trước</small></div></div>`}).join('');
-}
-$('#feed').addEventListener('click',e=>{const d=e.target.closest('[data-ca]');if(d)check(d.dataset.ca)});
-$('#hotk').addEventListener('click',e=>{const d=e.target.closest('[data-ca]');if(d)check(d.dataset.ca)});
-const CEX_RE=/binance|okx|coinbase|bybit|kraken|kucoin|gate|mexc|bitget|htx|huobi|crypto\.com|bitfinex|bitstamp|upbit|bithumb|robinhood|exchange|cex/i;
-function gmNorm(list,R,launchTs){
-  return (list||[]).map(x=>{const t=[...(x.tags||[]),...(x.maker_token_tags||[])];const ts=+x.start_holding_at||0;
-    return {addr:x.address,bal:+x.balance||+x.amount_cur||0,infra:+x.addr_type===1||+x.addr_type===2,
-      fresh:t.includes('fresh_wallet')||x.is_new===true,transferIn:x.transfer_in===true||t.includes('transfer_in'),
-      sniper:t.includes('sniper')||(launchTs&&ts&&ts-launchTs<=30),bundler:t.includes('bundler'),sold:+x.sell_amount_percentage>0.02,
-      devSide:t.includes('creator')||t.includes('dev_team'),funder:x.native_transfer?.from_address||x.native_transfer?.address||'',fundTs:+x.native_transfer?.timestamp||0,
-      out:x.token_transfer_out?.address||'',buyUsd:+x.history_bought_cost||0,ts,label:x.twitter_username?'@'+x.twitter_username:(x.name||''),pct:(+x.amount_percentage||0)*100}});
-}
-function gmHolders(list,R){
-  return (list||[]).map(x=>{const t=[...(x.tags||[]),...(x.maker_token_tags||[])].join(' ');
-    let k='h';
-    if(+x.addr_type===2)k='lp';
-    else if(/creator|\bdev\b/.test(t)||same(x.address,R.gmi?.dev?.creator_address))k='dev';
-    else if(/kol|renowned/.test(t))k='kol';
-    else if(/sniper|bundler|rat_trader|insider/.test(t))k='rat';
-    else if(/smart_degen/.test(t))k='sm';
-    return {addr:x.address,pct:(+x.amount_percentage||0)*100,tag:x.twitter_username?'@'+x.twitter_username:(x.name||x.exchange||''),k,fund:x.native_transfer?.address||x.native_transfer?.from_address||''}});
-}
-/* ===== leaderboard ===== */
-async function collect(){
-  const want={solana:new Set(),bsc:new Set(),robinhood:new Set()};const boost={};
-  const add=(c,a)=>{if(want[c]&&a)want[c].add(c==='solana'?a:a.toLowerCase())};
-  const jobs=[
-    J(DS+'/token-boosts/top/v1').then(a=>a.forEach(x=>{add(x.chainId,x.tokenAddress);boost[x.tokenAddress?.toLowerCase()]=x.totalAmount})),
-    J(DS+'/token-boosts/latest/v1').then(a=>a.forEach(x=>add(x.chainId,x.tokenAddress))),
-    J(DS+'/token-profiles/latest/v1').then(a=>a.forEach(x=>add(x.chainId,x.tokenAddress))),
-    J(DS+'/community-takeovers/latest/v1').then(a=>a.forEach(x=>add(x.chainId,x.tokenAddress))),
-    ...Object.keys(GT).map(c=>J(`https://api.geckoterminal.com/api/v2/networks/${GT[c]}/trending_pools?page=1`).then(r=>(r.data||[]).forEach(p=>{const id=p.relationships?.base_token?.data?.id||'';add(c,id.slice(id.indexOf('_')+1))}))),
-  ];
-  const res=await Promise.allSettled(jobs);
-  const ok=res.filter(r=>r.status==='fulfilled').length;
-  const rows=[];
-  await Promise.allSettled(Object.keys(want).flatMap(c=>{const arr=[...want[c]];const out=[];for(let i=0;i<arr.length&&i<120;i+=30)out.push(arr.slice(i,i+30));return out.map(ch=>J(`${DS}/tokens/v1/${c}/${ch.join(',')}`).then(ps=>{
-    const best={};for(const p of ps||[]){const k=(p.baseToken?.address||'').toLowerCase();if(!ch.some(a=>a.toLowerCase()===k))continue;if(!best[k]||(p.liquidity?.usd||0)>(best[k].liquidity?.usd||0))best[k]=p}
-    for(const k in best){const p=best[k];if(SKIP.has((p.baseToken.symbol||'').toUpperCase()))continue;p._boost=boost[k]||0;rows.push(p)}
-  }))}));
-  return {rows,ok,total:jobs.length};
-}
-async function loadHot(){
-  try{
-    const {rows,ok,total}=GM.on?await loadHotGM().catch(()=>collect()):await collect();
-    if(rows.length){const old=S.hot;S.prev={};old.forEach(p=>S.prev[p.baseToken.address]=p.priceUsd);S.hot=rows}
-    $('#liveTxt').textContent=`${S.hot.length} token · cập nhật ${new Date().toLocaleTimeString('vi-VN')}${ok<total?` · ${total-ok}/${total} nguồn lỗi`:''}`;
-    renderHot();renderTick();
-  }catch(e){$('#liveTxt').textContent='Không tải được dữ liệu: '+e.message}
-}
-function renderHot(){
-  const tf=S.tf,lab={m5:'5p',h1:'1h',h6:'6h',h24:'24h'}[tf];
-  $('#thChg').textContent=lab;$('#thVol').textContent='Vol '+lab;
-  let rows=S.hot.filter(p=>S.chain==='all'||p.chainId===S.chain);
-  const tx=p=>(p.txns?.[tf]?.buys||0)+(p.txns?.[tf]?.sells||0);
-  const f={vol:p=>p.volume?.[tf]||0,chg:p=>p.priceChange?.[tf]??-1e9,txn:tx,mc:p=>p.marketCap||p.fdv||0,new:p=>p.pairCreatedAt||0}[S.sort];
-  rows.sort((a,b)=>f(b)-f(a));rows=rows.slice(0,60);
-  const body=$('#hotBody');
-  if(!rows.length){body.innerHTML=`<tr><td colspan="10" class="mute" style="padding:28px 10px">${S.hot.length?'Chưa có token nào trên chuỗi này trong các nguồn trending.':'<span class="load">Đang gom dữ liệu</span>'}</td></tr>`;return}
-  body.innerHTML=rows.map((p,i)=>{const b=p.baseToken,img=p.info?.imageUrl,t=p.txns?.[tf]||{};const pv=S.prev[b.address];const fl=pv&&pv!==p.priceUsd?(+p.priceUsd>+pv?' class="fu"':' class="fd"'):'';
-    return `<tr data-ca="${esc(b.address)}"${fl}><td class="rank">${i+1}</td><td><div class="tk">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:`<span class="ph2">${initials(b.symbol)}</span>`}<div><b>${esc(b.symbol)}</b><small>${esc(b.name)}</small></div>${p._boost?`<span class="tag hot" title="DexScreener boost">⚡${esc(p._boost)}</span>`:''}</div></td><td><span class="ch ${esc(p.chainId)}">${esc(CH[p.chainId]||p.chainId)}</span></td><td class="r">${price(p.priceUsd)}</td><td class="r">${pct(p.priceChange?.[tf])}</td><td class="r">${usd(p.volume?.[tf])}</td><td class="r hide-s"><span class="up">${num(t.buys||0,0)}</span> / <span class="dn">${num(t.sells||0,0)}</span></td><td class="r">${usd(p.marketCap||p.fdv)}</td><td class="r hide-s">${usd(p.liquidity?.usd)}</td><td class="r hide-s">${age(p.pairCreatedAt)}</td><td class="r gmc">${p._kol!=null?`<b style="color:var(--pink)">${esc(p._kol)}</b>`:'–'}</td><td class="r gmc hide-s">${p._sm!=null?esc(p._sm):'–'}</td></tr>`}).join('');
-}
-async function loadMetas(){
-  try{const m=await J(DS+'/metas/trending/v1');S.metas=(m||[]).slice(0,14);
-    $('#metas').innerHTML=S.metas.map(x=>{const ch=typeof x.marketCapChange==='object'?(x.marketCapChange?.h24??x.marketCapChange?.h6):x.marketCapChange;
-      return `<button type="button" class="meta" data-slug="${esc(x.slug)}"><b>${esc(x.name)}</b><small>${esc(x.tokenCount??'')} token · ${usd(x.marketCap)} ${ch!=null?pct(ch):''}</small></button>`}).join('');
-  }catch(e){$('#metas').innerHTML=''}
-}
-$('#metas').addEventListener('click',async e=>{const b=e.target.closest('.meta');if(!b)return;
-  try{const m=await J(`${DS}/metas/meta/v1/${encodeURIComponent(b.dataset.slug)}`);const ps=(m.pairs||[]).filter(p=>!SKIP.has((p.baseToken?.symbol||'').toUpperCase()));
-    if(ps.length){const seen=new Set();S.hot=ps.filter(p=>!seen.has(p.baseToken.address)&&seen.add(p.baseToken.address));S.chain='all';setSeg('#chainSeg','all');renderHot();$('#liveTxt').textContent=`Narrative “${m.name||b.dataset.slug}” · ${S.hot.length} token · bảng sẽ quay về trending ở lần làm mới tới`}
-  }catch(err){toast('Không tải được narrative này')}
-});
-function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
-$('#chainSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.chain=b.dataset.v;setSeg('#chainSeg',S.chain);renderHot();if(GM.on)loadHot()});
-$('#tfSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tf=b.dataset.v;setSeg('#tfSeg',S.tf);renderHot();if(GM.on)loadHot()});
-$('#sortSel').addEventListener('change',e=>{S.sort=e.target.value;renderHot()});
-$('#hotBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ca]');if(tr)check(tr.dataset.ca)});
-
-/* ===== CA check ===== */
-const KIND={dev:['#ffd60a','Dev / creator'],kol:['#ff3d8b','KOL'],rat:['#ff8a00','Sniper / bundler / insider'],sm:['#00c2a8','Smart money'],lp:['#2a3cff','Pool / LP'],lock:['#12b76a','Khoá / burn'],cex:['#9aa0c8','Sàn / contract'],h:['#5d6396','Holder']};
-
-async function solHolders(mint){
-  const url=solRpc();
-  const [lg,sup]=await Promise.all([rpc(url,'getTokenLargestAccounts',[mint]),rpc(url,'getTokenSupply',[mint])]);
-  const accs=(lg?.value||[]).slice(0,20);const total=+sup.value.uiAmount||0;
-  const info=await rpc(url,'getMultipleAccounts',[accs.map(a=>a.address),{encoding:'jsonParsed'}]);
-  const list=accs.map((a,i)=>({addr:info?.value?.[i]?.data?.parsed?.info?.owner||a.address,pct:total?(+a.uiAmount/total*100):0,tag:''}));
-  try{const ow=await rpc(url,'getMultipleAccounts',[list.map(h=>h.addr),{encoding:'base64',dataSlice:{offset:0,length:0}}]);
-    list.forEach((h,i)=>{const o=ow?.value?.[i];if(!o||o.owner!=='11111111111111111111111111111111'){h.tag='pool / program';h.contract=true}})}catch(e){}
-  return {supply:total,list};
-}
-function gpHolders(g){
-  const h=(g?.holders||[]).map(x=>({addr:x.address||x.account||'',pct:+x.percent,tag:x.tag||'',locked:+x.is_locked===1,contract:+x.is_contract===1}));
-  if(h.length&&h.every(x=>x.pct<=1))h.forEach(x=>x.pct*=100);
-  return h;
-}
-async function security(chain,ca){
-  if(chain==='solana'){const r=await J(`https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=${ca}`);return r.result?.[ca]||Object.values(r.result||{})[0]}
-  if(GP[chain]){const r=await J(`https://api.gopluslabs.io/api/v1/token_security/${GP[chain]}?contract_addresses=${ca}`);return r.result?.[ca.toLowerCase()]||Object.values(r.result||{})[0]}
-  return null;
-}
-async function kolBalance(k,chain,ca,dec){
-  if(chain==='solana'){if(k.chain!=='solana')return null;
-    const r=await rpc(solRpc(),'getTokenAccountsByOwner',[k.addr,{mint:ca},{encoding:'jsonParsed'}]);
-    return (r?.value||[]).reduce((s,a)=>s+(+a.account.data.parsed.info.tokenAmount.uiAmount||0),0)}
-  if(k.chain!=='evm')return null;const url=evmRpc(chain);if(!url)return null;
-  const h=await rpc(url,'eth_call',[{to:ca,data:'0x70a08231'+k.addr.slice(2).toLowerCase().padStart(64,'0')},'latest']);
-  return Number(BigInt(h||'0x0'))/10**dec;
-}
-async function evmMeta(chain,ca){const url=evmRpc(chain);if(!url)return null;
-  const [d,t]=await Promise.all([rpc(url,'eth_call',[{to:ca,data:'0x313ce567'},'latest']),rpc(url,'eth_call',[{to:ca,data:'0x18160ddd'},'latest'])]);
-  const dec=Number(BigInt(d||'0x12'));return {dec,supply:Number(BigInt(t||'0x0'))/10**dec}}
-
-let token=0;
-async function check(raw){
-  const ca=(raw||'').trim();
-  if(!isEvm(ca)&&!isSol(ca)){toast('CA không hợp lệ');return}
-  const my=++token;
-  $('#caIn').value=ca;try{history.replaceState(null,'','#'+ca)}catch(e){}
-  const sec=$('#report');sec.hidden=false;
-  $('#repIn').innerHTML=`<p class="load">Đang soi ${esc(short(ca))}</p>`;
-  sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  let pairs=[],netErr=null;
-  try{const r=await J(`${DS}/latest/dex/tokens/${ca}`);pairs=(r.pairs||[]).filter(p=>same(p.baseToken?.address,ca))}catch(e){netErr=e}
-  if(my!==token)return;
-  if(netErr){$('#repIn').innerHTML=`<div class="empty"><b>Không gọi được DexScreener</b> (${esc(netErr.name==='AbortError'?'quá thời gian chờ':netErr.message)}). Trình duyệt đang chặn kết nối ra ngoài. Nếu bạn đang mở file trong khung xem trước của Claude hoặc trong app điện thoại, hãy tải file về máy tính rồi mở bằng Chrome. <button type="button" class="btn" id="retry">Thử lại</button></div>`;$('#retry').onclick=()=>check(ca);return}
-  if(!pairs.length){$('#repIn').innerHTML=`<div class="empty">Không tìm thấy cặp giao dịch nào cho <b>${esc(ca)}</b> trên DexScreener. Token có thể chưa có pool, hoặc vẫn đang ở bonding curve chưa được index.</div>`;return}
-  pairs.sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0));
-  const P=pairs[0],chain=P.chainId,R={P,pairs,chain,ca};
-  S.recent=[{ca,sym:P.baseToken.symbol},...S.recent.filter(x=>x.ca!==ca)].slice(0,6);sv('soi.recent',S.recent);renderRecent();
-  renderReport(R);
-  const tasks={
-    gt:J(`https://api.geckoterminal.com/api/v2/networks/${GT[chain]||chain}/tokens/${ca}/info`).then(r=>R.gt=r.data?.attributes||null,()=>R.gt=null),
-    sec:security(chain,ca).then(g=>R.sec=g||null,()=>R.sec=null),
-    orders:J(`${DS}/orders/v1/${chain}/${ca}`).then(o=>R.orders=Array.isArray(o)?o:(o?.orders||[])),
-    metas:findMetas(ca).then(m=>R.metaHits=m),
-    hold:(chain==='solana'?solHolders(ca).then(h=>{R.holders=h.list;R.supply=h.supply}):evmMeta(chain,ca).then(m=>{R.evm=m})),
-  };
-  if(GM.on&&GC[chain]){
-    const g=GC[chain];
-    tasks.gmi=gm('token/info',{chain:g,address:ca}).then(d=>R.gmi=d);
-    tasks.gmh=gm('market/token_top_holders',{chain:g,address:ca,limit:100}).then(d=>{R.gmRaw=d?.list||[];R.gmh=gmHolders(R.gmRaw,R)});
-    tasks.gmk=gm('market/token_top_holders',{chain:g,address:ca,limit:50,tag:'renowned'}).then(d=>R.gmk=d?.list||[]);
-  }
-  const upd=()=>{if(my===token)renderReport(R)};
-  Object.values(tasks).forEach(t=>t.then(upd,upd));
-  await Promise.allSettled(Object.values(tasks));
-  if(my!==token)return;
-  if(R.gmh?.length){R.holders=R.gmh;R.holderSrc='GMGN';try{await deepScan(R,my)}catch(e){R.anErr=e.message}if(my!==token)return}
-  else if(!R.holders||!R.holders.length){const h=gpHolders(R.sec);if(h.length)R.holders=h,R.holderSrc='GoPlus'}else R.holderSrc=S.keys.helius?'Helius RPC':'RPC công khai';
-  R.kolDone=false;upd();
-  await kolScan(R,my);
-  R.kolDone=true;upd();
-}
-
-/* ===== quét sâu: truy nguồn tiền 3 bước rồi chạy engine ===== */
-async function walletStats(chain,addrs){
-  const out={};const u=[...new Set(addrs.filter(Boolean))];
-  for(let i=0;i<u.length;i+=40){const ch=u.slice(i,i+40);
-    try{let d=await gm('user/wallet_stats',{chain,wallet_address:ch,period:'7d'});d=Array.isArray(d)?d:(d?.list||[d]);
-      d.forEach((x,j)=>{const a=x?.wallet_address||x?.address||ch[j];if(a)out[a]=x?.common||{}})}catch(e){}}
-  return out;
-}
-async function deepScan(R,my){
-  const g=GC[R.chain],gi=R.gmi||{};
-  const launchTs=+gi.open_timestamp||+gi.creation_timestamp||(R.P.pairCreatedAt?R.P.pairCreatedAt/1000:0);
-  const all=gmNorm(R.gmRaw,R,launchTs);
-  R.scanStep='Đang truy nguồn tiền của các ví';renderReport(R);
-  const top=all.filter(h=>!h.infra).sort((a,b)=>b.bal-a.bal).slice(0,SoiEngine.C.TOP);
-  const chains={},cexFunded={};
-  const creator=gi.dev?.creator_address||'';
-  // bước 1: nguồn tiền trực tiếp (GMGN native_transfer), bổ sung từ wallet_stats
-  const s0=await walletStats(g,[...top.map(h=>h.addr),creator]);
-  for(const h of top){const c=s0[h.addr]||{};const f=h.funder||c.fund_from_address||'';h.funder=f;chains[h.addr]=f?[f]:[];if(f&&c.fund_from&&CEX_RE.test(c.fund_from))cexFunded[f]=true}
-  if(creator){const f=s0[creator]?.fund_from_address||gi.dev?.fund_from||'';chains[creator]=f?[f]:[]}
-  // bước 2 và 3: nguồn tiền của nguồn tiền
-  for(let hop=1;hop<SoiEngine.C.HOPS;hop++){
-    if(my!==token)return;
-    const ex=window.SOI_EXCHANGES||{};
-    const need=[...new Set(Object.values(chains).map(c=>c[hop-1]).filter(a=>a&&!ex[a]&&!cexFunded[a]))];
-    if(!need.length)break;
-    const st=await walletStats(g,need);
-    for(const k in chains){const c=chains[k];const a=c[hop-1];if(!a||c.length!==hop)continue;const x=st[a]||{};if(x.fund_from&&CEX_RE.test(x.fund_from)){cexFunded[x.fund_from_address||'']=true;continue}if(x.fund_from_address)c.push(x.fund_from_address)}
-  }
-  // KOL đã biết: nhãn GMGN + luồng KOL + danh sách của bạn
-  const kols={};
-  (R.gmk||[]).forEach(x=>{if(x.address)kols[x.address]=x.twitter_username?'@'+x.twitter_username:(x.name||'KOL')});
-  (S.feedKols?Object.entries(S.feedKols):[]).forEach(([a,n])=>kols[a]=kols[a]||n);
-  S.kols.forEach(k=>kols[k.addr]=kols[k.addr]||k.name);
-  (R.gmRaw||[]).forEach(x=>{const t=[...(x.tags||[])];if(t.includes('kol')||t.includes('renowned'))kols[x.address]=kols[x.address]||(x.twitter_username?'@'+x.twitter_username:'KOL')});
-  const reserve=+R.P.liquidity?.base||+gi.pool?.base_reserve||0;
-  R.an=SoiEngine.analyze(all,{supply:+gi.total_supply||+gi.circulating_supply||0,reserve,liqUsd:R.P.liquidity?.usd??null,launchTs,creator,chains,cexFunded,kols,holderCount:+gi.holder_count||null});
-  R.an.chains=chains;R.scanStep='';
-}
-async function findMetas(ca){
-  if(!S.metas)await loadMetas();const out=[];
-  S.metaCache=S.metaCache||{};
-  await Promise.allSettled((S.metas||[]).slice(0,8).map(async m=>{
-    let c=S.metaCache[m.slug];if(!c||Date.now()-c.t>3e5){const r=await J(`${DS}/metas/meta/v1/${encodeURIComponent(m.slug)}`);c=S.metaCache[m.slug]={t:Date.now(),set:new Set((r.pairs||[]).map(p=>(p.baseToken?.address||'').toLowerCase()))}}
-    if(c.set.has(ca.toLowerCase()))out.push(m.name)}));
-  return out;
-}
-async function kolScan(R,my){
-  const ks=S.kols.filter(k=>R.chain==='solana'?k.chain==='solana':k.chain==='evm');
-  R.kolRes=[];if(!ks.length)return;
-  const dec=R.evm?.dec??18,sup=R.supply||R.evm?.supply||0,px=+R.P.priceUsd||0;
-  let i=0;const run=async()=>{while(i<ks.length){const k=ks[i++];try{const b=await kolBalance(k,R.chain,R.ca,dec);if(b!=null)R.kolRes.push({k,bal:b,pct:sup?b/sup*100:null,usd:b*px})}catch(e){R.kolRes.push({k,err:true})}}};
-  await Promise.all(Array.from({length:Math.min(4,ks.length)},run));
-  if(my!==token)return;
-  const sym=R.P.baseToken.symbol;
-  R.kolRes.filter(x=>x.bal>0).forEach(x=>{const h=S.hits[x.k.addr]=S.hits[x.k.addr]||[];if(!h.some(y=>y.ca===R.ca))h.unshift({ca:R.ca,sym,t:Date.now()});h.length=Math.min(h.length,30)});
-  sv('soi.hits',S.hits);renderKols();
-}
-
-function riskOf(R){
-  const P=R.P,g=R.sec,r=[];let s=0;
-  const bad=(t,w)=>{r.push(['b',t]);s+=w},warn=(t,w)=>{r.push(['w',t]);s+=w},good=t=>r.push(['g',t]),na=t=>r.push(['n',t]);
-  const liq=P.liquidity?.usd||0;
-  liq<5e3?bad(`Thanh khoản rất mỏng (${usd(liq)})`,25):liq<3e4?warn(`Thanh khoản thấp (${usd(liq)})`,10):good(`Thanh khoản ${usd(liq)}`);
-  const ageH=P.pairCreatedAt?(Date.now()-P.pairCreatedAt)/36e5:null;
-  if(ageH!=null)ageH<1?warn('Pool mới tạo dưới 1 giờ',10):ageH<24?warn(`Pool mới ${age(P.pairCreatedAt)}`,5):good(`Pool đã chạy ${age(P.pairCreatedAt)}`);
-  if(g){
-    if(R.chain==='solana'){
-      +g.mintable?.status===1?bad('Dev vẫn mint thêm được',30):good('Đã tắt quyền mint');
-      +g.freezable?.status===1?bad('Dev có quyền đóng băng ví',30):good('Không có quyền freeze');
-      if(+g.transfer_fee?.current_fee_rate>0)warn('Có phí chuyển token',10);
-      if(+g.metadata_mutable?.status===1)warn('Metadata còn sửa được',4);
-    }else{
-      +g.is_honeypot===1?bad('Honeypot: không bán được',60):good('Không phát hiện honeypot');
-      const bt=+g.buy_tax*100,st=+g.sell_tax*100;
-      if(isFinite(bt)&&isFinite(st))(bt>10||st>10)?bad(`Thuế mua ${bt.toFixed(0)}% / bán ${st.toFixed(0)}%`,20):(bt>0||st>0)?warn(`Thuế mua ${bt.toFixed(1)}% / bán ${st.toFixed(1)}%`,5):good('Không thuế mua bán');
-      if(+g.is_mintable===1)warn('Contract còn hàm mint',15);
-      if(+g.cannot_sell_all===1)bad('Không bán hết được',25);
-      if(+g.hidden_owner===1)bad('Có owner ẩn',20);
-      if(+g.is_open_source===0)warn('Contract chưa verify',15);
-    }
-  }else na(R.chain==='robinhood'?'Chưa có quét bảo mật cho Robinhood chain':'Chưa lấy được dữ liệu bảo mật');
-  if(R.holders?.length){
-    const top=R.holders.filter(h=>!/lp|pool|burn|dead|lock/i.test(h.tag)&&!h.locked).slice(0,10).reduce((a,h)=>a+h.pct,0);
-    R.top10=top;top>45?bad(`Top 10 ví (trừ pool) giữ ${top.toFixed(1)}%`,25):top>25?warn(`Top 10 ví (trừ pool) giữ ${top.toFixed(1)}%`,10):good(`Top 10 ví giữ ${top.toFixed(1)}%, phân tán`);
-  }
-  const gi=R.gmi;
-  if(gi){const st=gi.stat||{},dv=gi.dev||{},pc=v=>(+v*100).toFixed(1)+'%';
-    const rat=+st.top_rat_trader_percentage,bun=+st.top_bundler_trader_percentage,fr=+st.fresh_wallet_rate,dh=+st.dev_team_hold_rate;
-    if(rat>.2)bad(`Insider (rat trader) chiếm ${pc(rat)} volume`,20);else if(rat>.05)warn(`Insider chiếm ${pc(rat)} volume`,6);
-    if(bun>.2)bad(`Bundler bot chiếm ${pc(bun)} volume`,15);else if(bun>.05)warn(`Bundler chiếm ${pc(bun)} volume`,5);
-    if(fr>.3)warn(`Ví mới tạo chiếm ${pc(fr)} holder`,8);
-    if(dh>.1)warn(`Team dev giữ ${pc(dh)}`,10);
-    if(+dv.creator_open_count>20)warn(`Dev đã launch ${dv.creator_open_count} token`,10);
-    if(dv.twitter_name_change_history?.length>1)warn(`X dự án đổi tên ${dv.twitter_name_change_history.length} lần`,8);
-    if(dv.creator_token_status==='sell'||dv.creator_token_status==='creator_close')warn('Dev đã bán hết',4);
-    if(+dv.cto_flag===1)good('Đã được cộng đồng takeover (CTO)');
-  }
-  const t=P.txns?.h1;if(t&&t.sells>t.buys*2&&t.sells>20)warn('1 giờ qua bán áp đảo mua',8);
-  const lvl=s>=50?['r','Đỏ','Rủi ro cao','var(--red)']:s>=20?['y','Vàng','Cẩn thận','var(--yel)']:['g','Xanh','Tạm ổn','var(--grn)'];
-  return {score:Math.max(0,100-s),lvl,r};
-}
-
-function renderReport(R){
-  const P=R.P,b=P.baseToken,ca=R.ca,gt=R.gt||{},info=P.info||{};
-  const rk=riskOf(R);
-  const an=R.an;
-  if(an&&an.score!=null){const BM={CLEAN:['g','Sạch','Holder phân tán','var(--grn)'],OK:['g','Ổn','Chưa thấy gom hàng','var(--grn)'],RISKY:['y','Rủi ro','Có dấu hiệu gom','var(--yel)'],DANGER:['r','Nguy hiểm','Ví gom hàng','var(--red)']};
-    const red=rk.lvl[0]==='r';rk.score=Math.min(rk.score,an.score);rk.lvl=red&&an.band!=='DANGER'?rk.lvl:BM[an.band]}
-  const img=info.imageUrl||gt.image_url;
-  const links=[...(info.websites||[]).map(w=>({l:w.label||'Website',u:w.url})),...(info.socials||[]).map(s=>({l:s.type==='twitter'?'X':s.type==='telegram'?'Telegram':(s.type||'Link'),u:s.url}))];
-  if(!links.length&&gt.websites)gt.websites.forEach(u=>links.push({l:'Website',u}));
-  if(!links.some(x=>x.l==='X')&&gt.twitter_handle)links.push({l:'X',u:'https://x.com/'+gt.twitter_handle});
-  if(!links.some(x=>x.l==='Telegram')&&gt.telegram_handle)links.push({l:'Telegram',u:'https://t.me/'+gt.telegram_handle});
-  const safe=u=>/^https?:\/\//i.test(u||'')?u:'#';
-  const gi=R.gmi||{},dv=gi.dev||{},ws=gi.wallet_tags_stat||{};
-  const desc=gt.description||gi.link?.description||'';
-  const paid=(R.orders||[]).filter(o=>o.status==='approved');
-  const dex=[...new Set(R.pairs.map(p=>p.dexId))];
-  const tags=[];
-  if(R.metaHits?.length)R.metaHits.forEach(m=>tags.push(['hot','Narrative: '+m]));
-  dex.slice(0,4).forEach(d=>tags.push(['',d]));
-  (P.labels||[]).forEach(l=>tags.push(['',l]));
-  if(paid.length)tags.push(['warn','Dex paid: '+paid.map(o=>o.type).join(', ')]);
-  if(P.boosts?.active)tags.push(['hot','Đang boost ⚡'+P.boosts.active]);
-  if(gt.categories?.length)gt.categories.slice(0,4).forEach(c=>tags.push(['',c]));
-  const h=P.priceChange||{},v=P.volume||{},tx=P.txns?.h24||{};
-  const xq=`https://x.com/search?q=${encodeURIComponent('$'+b.symbol)}&f=live`;
-  const xca=`https://x.com/search?q=${encodeURIComponent(ca)}&f=live`;
-
-  const kols=S.kols.filter(k=>R.chain==='solana'?k.chain==='solana':k.chain==='evm');
-  let kolHtml;
-  if(R.gmk)kolHtml=gmKolHtml(R,b.symbol);
-  else if(GM.on&&GC[R.chain]&&R.gmk===undefined&&R.kolDone===undefined)kolHtml='<p class="load">Đang hỏi GMGN ví KOL nào đang cầm</p>';
-  else if(!S.kols.length)kolHtml=`<div class="empty">Bạn chưa thêm ví KOL nào. <a href="#kol">Thêm ví</a> để trang tự kiểm tra KOL nào đang cầm token này.</div>`;
-  else if(!kols.length)kolHtml=`<div class="empty">Chưa có ví KOL nào trên ${esc(CH[R.chain]||R.chain)}.</div>`;
-  else if(R.chain==='robinhood'&&!S.keys.rh)kolHtml=`<div class="empty">Thêm RPC Robinhood chain trong Cài đặt API để kiểm tra ví KOL.</div>`;
-  else if(!R.kolRes)kolHtml=`<p class="load">Đang kiểm tra ${kols.length} ví</p>`;
-  else{const hold=R.kolRes.filter(x=>x.bal>0).sort((a,b)=>b.usd-a.usd),err=R.kolRes.filter(x=>x.err).length;
-    kolHtml=(hold.length?hold.map(x=>`<div class="kolrow"><b>${esc(x.k.name)}</b><span>${usd(x.usd)}</span><small>${num(x.bal)} ${esc(b.symbol)}${x.pct!=null?` · ${x.pct.toFixed(2)}% supply`:''} · ${esc(short(x.k.addr))}</small></div>`).join(''):`<div class="empty">Không ví KOL nào trong ${kols.length} ví của bạn đang cầm token này.</div>`)+
-      (R.kolDone?'':'<p class="load">Còn đang kiểm tra</p>')+(err?`<p class="note">${err} ví không kiểm tra được (RPC giới hạn). Thêm key Helius để ổn định hơn.</p>`:'');}
-
-  $('#repIn').innerHTML=`
-  <div class="thead">
-    ${img?`<img src="${esc(img)}" alt="">`:`<span class="ph">${initials(b.symbol)}</span>`}
-    <div><h2>${esc(b.symbol)}<small>${esc(b.name)}</small></h2>
-      <div class="addr"><span class="ch ${esc(R.chain)}">${esc(CH[R.chain]||R.chain)}</span><span>${esc(short(ca))}</span><button type="button" data-copy="${esc(ca)}">Sao chép CA</button><a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener" style="text-decoration:none">Chart</a><button type="button" data-copy="${esc(location.href.split('#')[0]+'#'+ca)}">Chia sẻ</button></div></div>
-    <div class="risk"><b style="background:${rk.lvl[3]}"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="213.6" stroke-dashoffset="${(213.6*(1-rk.score/100)).toFixed(1)}" stroke-linecap="round"/></svg><i class="sc" style="font-style:normal;position:relative">${rk.score}</i></b><div><span>${rk.lvl[1]} · ${rk.lvl[2]}</span><small class="mute">Điểm an toàn trên 100</small></div></div>
-  </div>
-  <div class="stats">
-    <div><small>Giá</small><strong>${price(P.priceUsd)}</strong></div>
-    <div><small>Vốn hoá</small><strong>${usd(P.marketCap||P.fdv)}</strong></div>
-    <div><small>Thanh khoản</small><strong>${usd(P.liquidity?.usd)}</strong></div>
-    <div><small>Vol 24h</small><strong>${usd(v.h24)}</strong></div>
-    <div><small>5p · 1h · 24h</small><strong style="font-size:15px">${pct(h.m5)} ${pct(h.h1)} ${pct(h.h24)}</strong></div>
-    <div><small>Lệnh 24h</small><strong style="font-size:15px"><span class="up">${num(tx.buys||0,0)}</span> / <span class="dn">${num(tx.sells||0,0)}</span></strong></div>
-    <div><small>Holder</small><strong>${R.gmi?.holder_count?num(R.gmi.holder_count,1):gt.holders?.count?num(gt.holders.count,1):R.sec?.holder_count?num(R.sec.holder_count,1):'–'}</strong></div>
-  </div>
-  <div class="grid3">
-    <div class="card">
-      <h3><span class="dot" style="background:var(--yel)"></span>Narrative</h3>
-      ${desc?`<p>${esc(desc.length>420?desc.slice(0,420)+'…':desc)}</p>`:R.gt===undefined?'<p class="load">Đang đọc mô tả dự án</p>':'<p class="mute">Dự án chưa đăng mô tả trên DexScreener hay GeckoTerminal.</p>'}
-      ${tags.length?`<div class="tags">${tags.map(t=>`<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>`:''}
-      ${R.gmi?`<div class="tags"><span class="tag hot">${esc(ws.renowned_wallets??0)} KOL</span><span class="tag">${esc(ws.smart_wallets??0)} smart money</span><span class="tag">${esc(ws.sniper_wallets??0)} sniper</span><span class="tag">${esc(ws.bundler_wallets??0)} bundler</span><span class="tag">${esc(ws.rat_trader_wallets??0)} insider</span></div>
-      <p class="mute" style="font-size:14px">Dev ${esc(short(dv.creator_address||''))} đã launch ${esc(dv.creator_open_count??'?')} token${dv.ath_token_info?.symbol?`, token tốt nhất là ${esc(dv.ath_token_info.symbol)} đỉnh ${usd(dv.ath_token_info.ath_mc)}`:''}${dv.twitter_name_change_history?.length?`. X đã đổi tên ${dv.twitter_name_change_history.length} lần`:''}.</p>`:''}
-      <div class="links2">${links.map(x=>`<a href="${esc(safe(x.u))}" target="_blank" rel="noopener">${esc(x.l)}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$'+b.symbol)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div>
-      <h3 style="margin-top:6px"><span class="dot" style="background:${rk.lvl[3]}"></span>Kiểm tra an toàn</h3>
-      <ul class="checks">${rk.r.map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}${R.sec===undefined&&R.chain!=='robinhood'?'<li class="n load">Đang quét contract</li>':''}</ul>
-    </div>
-    <div class="card">
-      <h3><span class="dot" style="background:var(--blue)"></span>Bubble map holder</h3>
-      ${R.holders?.length?`<svg id="bub" class="${R.an?'ops':''}" role="img" aria-label="Bubble map top holder"></svg>
-      <div class="legend">${Object.values(KIND).map(k=>`<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('')}</div>
-      <div class="hl" id="hl"></div>
-      <p class="note" style="margin:0">Top ${R.holders.length} ví theo ${esc(R.holderSrc||'')}. Bấm bong bóng để sao chép ví.${R.an?' Mỗi vòng nét đứt là một nhóm ví của cùng một người chơi, tô cùng màu. Bong bóng lẻ tô theo loại ví.':''}</p>`:R.kolDone===undefined?'<p class="load">Đang lấy danh sách holder</p>':`<div class="empty">Chưa lấy được holder cho token này${R.chain==='robinhood'?' (Robinhood chain chưa có nguồn holder miễn phí)':''}.</div>`}
-      ${gt.holders?.distribution_percentage?`<p class="note" style="margin:0">GeckoTerminal: top 10 giữ ${esc(gt.holders.distribution_percentage.top_10)}%, top 11–30 giữ ${esc(gt.holders.distribution_percentage['11_30'])}%.</p>`:''}
-    </div>
-    <div class="card">
-      <h3><span class="dot" style="background:var(--pink)"></span>KOL đang cầm</h3>
-      ${kolHtml}
-      <p class="note" style="margin:0">${R.gmk?'Theo nhãn KOL của GMGN, kèm giá vốn, lãi lỗ và thời điểm vào.':'Kiểm tra số dư hiện tại của các ví trong danh sách KOL của bạn.'}</p>
-    </div>
-  ${an||R.scanStep?`<div class="card opc">${an?opHtml(R):`<p class="load">${esc(R.scanStep)}</p>`}</div>`:''}
-  </div>`;
-  const first=!R._shown;R._shown=true;
-  if(first){document.querySelectorAll('#repIn .thead,#repIn .stats,#repIn .card').forEach((el,i)=>{el.classList.add('in-up');el.style.animationDelay=(i*.08)+'s'});const sc=$('#repIn .sc');if(sc)countUp(sc,rk.score)}
-  if(R.holders?.length)drawBub(R);
-}
-
-function gmKolHtml(R,sym){
-  const L=R.gmk.slice().sort((a,b)=>(+b.usd_value||0)-(+a.usd_value||0));
-  if(!L.length)return '<div class="empty">GMGN không ghi nhận ví KOL nào từng giao dịch token này.</div>';
-  const hold=L.filter(x=>+x.balance>0).length;
-  return `<p style="font-size:14px"><b>${L.length}</b> ví KOL từng vào, <b>${hold}</b> ví còn cầm.</p>`+L.slice(0,25).map(x=>{
-    const n=x.twitter_username?'@'+x.twitter_username:(x.name||short(x.address));const sold=+x.sell_amount_percentage||0,pf=+x.profit||0;
-    const st=+x.balance>0?(sold>0.05?`đã chốt ${(sold*100).toFixed(0)}%`:'đang cầm'):'đã thoát hết';
-    return `<div class="kolrow"><b>${x.twitter_username?`<a href="https://x.com/${esc(x.twitter_username)}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(n)}</b><span>${usd(x.usd_value)}</span>
-    <div class="pnl"><span class="pill">${esc(st)}</span><span>Mua ${usd(x.history_bought_cost)}</span><span class="${pf>=0?'up':'dn'}">Lãi lỗ ${pf>=0?'+':''}${usd(pf).replace('$-','-$')}</span><span class="mute">vào ${x.start_holding_at?age(x.start_holding_at*1000)+' trước':'?'}</span></div></div>`}).join('');
-}
-function classify(h,R){
-  if(h.k)return h.k;
-  const g=R.sec||{};
-  if(S.kols.some(k=>same(k.addr,h.addr)))return 'kol';
-  if(same(h.addr,g.creator_address)||same(h.addr,g.owner_address)||(g.creators||[]).some(c=>same(c.address,h.addr)))return 'dev';
-  if(h.locked||/burn|dead|lock/i.test(h.tag)||/^0x0{30}/i.test(h.addr)||/dead$/i.test(h.addr))return 'lock';
-  if(R.pairs.some(p=>same(p.pairAddress,h.addr))||/lp|pool|raydium|pump|meteora|orca/i.test(h.tag))return 'lp';
-  if(h.contract||h.tag)return 'cex';
-  return 'h';
-}
-const OPC=['#ff3d8b','#ff8a00','#00c2a8','#ffd60a','#7d8bff','#e8452c','#12b76a','#c46bff','#3ec8ff','#ff9ecb'];
-const WHY={funder:'cùng ví nạp tiền',funder2:'chung nguồn tiền 2 bước',funder3:'chung nguồn tiền 3 bước',direct:'chuyển cho nhau',pack:'mua cùng giây, số tiền gần nhau'};
-const BANDVN={CLEAN:['Sạch','var(--grn)'],OK:['Ổn','var(--grn)'],RISKY:['Rủi ro','var(--yel)'],DANGER:['Nguy hiểm','var(--red)'],TOO_EARLY:['Quá sớm để chấm','var(--line)']};
-const PARTVN={operator:'Nhóm lớn nhất xả được bao nhiêu',virgin:'Ví mới tinh trong top',transfer:'Token nhận qua chuyển khoản',sniper:'Sniper 30 giây đầu chưa bán',concentration:'Độ tập trung top 20'};
-const RUGVN={linked:'ví liên kết',transfer:'ví nhận chuyển khoản',fresh:'ví mới tinh',bundle:'sniper, bundler chưa bán'};
-function opHtml(R){
-  const an=R.an,big=an.ops[0],multi=an.ops.filter(o=>o.wallets.length>1);
-  const bv=BANDVN[an.band]||BANDVN.RISKY,imp=an.head.impact,side=an.side||[];
-  const col=k=>{const v=an.parts[k]/an.C.WEIGHTS[k];return v>=.7?'var(--grn)':v>=.35?'var(--yel)':'var(--red)'};
-  return `<h3><span class="dot" style="background:var(--ink)"></span>Ai thật sự cầm token <span class="bandp" style="background:${bv[1]}">${bv[0]}${an.score!=null?' · '+an.score+'/100':''}</span></h3>
-  <p class="big">${an.H.length} ví top là <em>${an.ops.length} người chơi</em>. Nhóm lớn nhất giữ ${((big?.share||0)*100).toFixed(1)}% lượng lưu hành${imp!=null?`, xả hết thì giá rơi <em>${(imp*100).toFixed(0)}%</em>`:''}.</p>
-  <div class="og">
-    <div><p class="mute" style="font-size:14px;margin-bottom:10px">Điểm theo 5 phần, tổng 100</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k=>`<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k]/an.C.WEIGHTS[k]*100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
-    <div style="display:grid;gap:12px;align-content:start">
-      <ul class="checks">${an.gates.length?an.gates.map(g=>`<li class="${g.hard?'b':'w'}">${esc(g.t)}</li>`).join(''):'<li>Không luật cảnh báo nào bị kích hoạt</li>'}</ul>
-      ${an.rug?`<div class="rug"><small>Nếu toàn bộ ví đáng ngờ xả cùng lúc</small><br><b>Giá rơi ${(an.rug.drop*100).toFixed(0)}%</b><br><small>${an.rug.parts.map(p=>`${RUGVN[p.kind]} ${(p.share*100).toFixed(1)}%`).join(' · ')}</small></div>`:''}
-      ${side.length?`<div><b style="color:var(--pink)">Ví phụ của KOL</b>${side.map(x=>`<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>được ${esc(x.kol)} nạp tiền${x.hop>1?` qua ${x.hop-1} ví trung gian`:' trực tiếp'}</small></div>`).join('')}</div>`:''}
-      ${an.devLinked.length?`<p style="font-size:14px;margin:0"><b>${an.devLinked.length} ví</b> trong top được nạp tiền từ phía dev.</p>`:''}
-    </div>
-    <div><p class="mute" style="font-size:14px;margin-bottom:10px">${multi.length?`${multi.length} nhóm ví liên kết. Bấm một nhóm để xem trên bubble map.`:'Không thấy nhóm ví liên kết nào trong top.'}</p>
-      <div class="oplist">${multi.slice(0,7).map((o,i)=>`<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i%OPC.length]}"></span><b>Nhóm ${i+1} · ${o.wallets.length} ví</b><b>${(o.share*100).toFixed(1)}%</b><small>${o.why.map(w=>WHY[w]||w).join(', ')}${o.level==='pack'?' (chỉ là tín hiệu hành vi, tính 60%)':''}</small></button>`).join('')}</div></div>
-  </div>
-  <p class="note" style="margin:0">Gộp ví theo chuỗi nguồn tiền 3 bước (bỏ qua ví sàn), chuyển token trực tiếp và pack mua cùng giây. Mức sập giá theo pool x·y=k: 1 − (R/(R+q))². Cách chấm học từ crawlscan và aiagentzoo.</p>`;
-}
-function drawBubOps(R){
-  const svg=$('#bub'),hl=$('#hl');if(!svg)return;
-  const W=svg.clientWidth||500,H=400;
-  const an=R.an,kmap={};R.holders.forEach(h=>kmap[h.addr]=classify(h,R));
-  const pct=h=>+h.pct||0;
-  const infra=R.holders.filter(h=>kmap[h.addr]==='lp'||kmap[h.addr]==='lock').slice(0,3).map(h=>({wallets:[{...h,label:h.tag}],single:true}));
-  let gi=0;
-  const groups=[...an.ops.map(o=>({o,wallets:o.wallets.map(w=>({...w})),single:o.wallets.length===1,col:o.wallets.length>1?OPC[(gi++)%OPC.length]:null})),...infra];
-  const all=groups.flatMap(g=>g.wallets),max=Math.max(...all.map(pct),.01),sc=Math.min(W,H)*.16;
-  const rad=h=>Math.max(6,Math.sqrt(pct(h)/max)*sc);
-  groups.forEach(g=>{const B=[];g.wallets.sort((a,b)=>pct(b)-pct(a)).forEach(h=>{const r=rad(h);let x=0,y=0;if(B.length){for(let t=1;t<3000;t++){const a=t*.5,d=t*.35;x=Math.cos(a)*d;y=Math.sin(a)*d;if(B.every(b=>Math.hypot(b.x-x,b.y-y)>=b.r+r+1.5))break}}B.push({h,x,y,r})});
-    g.B=B;g.R=Math.max(...B.map(b=>Math.hypot(b.x,b.y)+b.r))+(g.single?0:6)});
-  const cx=W/2,cy=H/2,P=[];
-  groups.sort((a,b)=>b.R-a.R).forEach(g=>{let x=cx,y=cy;if(P.length){for(let t=1;t<8000;t++){const a=t*.37,d=t*.5;x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.85;if(x-g.R<2||x+g.R>W-2||y-g.R<16||y+g.R>H-2)continue;if(P.every(p=>Math.hypot(p.x-x,p.y-y)>=p.R+g.R+4))break}}g.x=x;g.y=y;P.push(g)});
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  let idx=0;const rows=[];
-  svg.innerHTML=groups.map(g=>{const n=g.col?OPC.indexOf(g.col)+1:0;
-    const ring=g.single?'':`<circle cx="${g.x}" cy="${g.y}" r="${g.R}" fill="${g.col}" fill-opacity=".14" stroke="${g.col}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
-    const lab=!g.single&&g.R>30?`<text x="${g.x}" y="${g.y-g.R-5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="var(--ink)">Nhóm ${n} · ${(g.o.share*100).toFixed(1)}%</text>`:'';
-    return `<g class="grp" data-op="${g.o?g.o.rank:''}">${ring}${lab}`+g.B.map(b=>{const i=idx++,k=kmap[b.h.addr]||'h',c=g.single?KIND[k][0]:g.col;rows.push({i,h:b.h,c,grp:n?'N'+n:''});
-      const x=g.x+b.x,y=g.y+b.y,t=b.r>18?`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(13,b.r*.4)}" fill="${c==='#5d6396'||c==='#2a3cff'||c==='#7d8bff'?'#fff':'#0f1130'}" pointer-events="none">${pct(b.h).toFixed(1)}%</text>`:'';
-      return `<g data-i="${i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(i*.03).toFixed(2)}s`}"><circle cx="${x}" cy="${y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="1.8"><title>${esc(b.h.addr)} · ${pct(b.h).toFixed(2)}%${b.h.label?' · '+esc(b.h.label):''}</title></circle>${t}</g>`}).join('')+'</g>'}).join('');
-  rows.sort((a,b)=>pct(b.h)-pct(a.h));
-  const mx=Math.max(...rows.map(r=>pct(r.h)),.01);
-  hl.innerHTML=rows.map((r,n)=>`<div data-i="${r.i}"><span class="mute">${n+1}</span><span title="${esc(r.h.addr)}">${esc(r.h.label||short(r.h.addr))}${r.grp?` <b style="color:${r.c}">${r.grp}</b>`:''}<em style="width:${Math.max(2,pct(r.h)/mx*100)}%;background:${r.c}"></em></span><b class="r" style="text-align:right">${pct(r.h).toFixed(2)}%</b></div>`).join('');
-  const on=i=>{hl.querySelectorAll('div').forEach(d=>d.classList.toggle('on',d.dataset.i==i));svg.querySelectorAll('g.b').forEach(g=>g.style.opacity=i==null||g.dataset.i==i?1:.3)};
-  const onOp=r=>{svg.querySelectorAll('g.grp').forEach(g=>g.style.opacity=r==null||g.dataset.op==r?1:.15);document.querySelectorAll('.op').forEach(b=>b.classList.toggle('on',b.dataset.op==r))};
-  svg.onmouseover=e=>{const g=e.target.closest('g.b');on(g?g.dataset.i:null)};svg.onmouseleave=()=>on(null);
-  svg.onclick=e=>{const g=e.target.closest('g.b');if(g)copy(rows.find(r=>r.i==g.dataset.i).h.addr)};
-  hl.onmouseover=e=>{const d=e.target.closest('div[data-i]');on(d?d.dataset.i:null)};hl.onmouseleave=()=>on(null);
-  hl.onclick=e=>{const d=e.target.closest('div[data-i]');if(d)copy(rows.find(r=>r.i==d.dataset.i).h.addr)};
-  document.querySelectorAll('.op').forEach(b=>{b.onclick=()=>{const was=b.classList.contains('on');onOp(was?null:b.dataset.op);if(!was)svg.scrollIntoView({block:'nearest',behavior:'smooth'})}});
-  S.lastR=R;R._bub=true;
-}
-function drawBub(R){
-  if(R.an)return drawBubOps(R);
-  const svg=$('#bub'),hl=$('#hl');if(!svg)return;
-  const W=svg.clientWidth||500,H=360,cx=W/2,cy=H/2;
-  const hs=R.holders.slice(0,40).map((h,i)=>({...h,i,k:classify(h,R)}));
-  const max=Math.max(...hs.map(h=>h.pct),.01);
-  const scale=Math.min(W,H)*.2;
-  const B=[];
-  hs.slice().sort((a,b)=>b.pct-a.pct).forEach(h=>{
-    const r=Math.max(9,Math.sqrt(h.pct/max)*scale);
-    let x=cx,y=cy;
-    if(B.length){for(let t=0;t<4000;t++){const a=t*.37,d=t*.9;x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.8;if(x-r<2||x+r>W-2||y-r<2||y+r>H-2)continue;if(B.every(b=>Math.hypot(b.x-x,b.y-y)>=b.r+r+3))break}}
-    B.push({...h,x,y,r});
-  });
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const fg={};B.forEach(b=>{if(b.fund&&b.k!=='lp')(fg[b.fund]=fg[b.fund]||[]).push(b)});
-  const links=Object.values(fg).filter(g=>g.length>1&&g.length<=6).flatMap(g=>g.slice(1).map(b=>`<line x1="${g[0].x}" y1="${g[0].y}" x2="${b.x}" y2="${b.y}" stroke="#ff8a00" stroke-width="2.5" stroke-dasharray="4 4" pointer-events="none"/>`));
-  R.clusters=Object.values(fg).filter(g=>g.length>1&&g.length<=6).length;
-  svg.innerHTML=B.map(b=>{const c=KIND[b.k][0];const lab=b.r>20?`<text x="${b.x}" y="${b.y+5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(15,b.r*.42)}" fill="${b.k==='dev'||b.k==='lock'||b.k==='sm'||b.k==='rat'?'#0f1130':'#fff'}" pointer-events="none">${b.pct.toFixed(1)}%</text>`:'';
-    return `<g data-i="${b.i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(B.indexOf(b)*.04).toFixed(2)}s`}"><circle cx="${b.x+3}" cy="${b.y+4}" r="${b.r}" fill="#000" opacity=".45"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="2"><title>${esc(b.addr)} · ${b.pct.toFixed(2)}%${b.tag?' · '+esc(b.tag):''}</title></circle>${lab}</g>`}).join('');
-  svg.insertAdjacentHTML('beforeend',links.join(''));
-  const kolName=a=>S.kols.find(k=>same(k.addr,a))?.name;
-  hl.innerHTML=hs.map(h=>`<div data-i="${h.i}"><span class="mute">${h.i+1}</span><span title="${esc(h.addr)}">${esc(kolName(h.addr)||h.tag||short(h.addr))}<em style="width:${Math.max(2,h.pct/max*100)}%;background:${KIND[h.k][0]}"></em></span><b class="r" style="text-align:right">${h.pct.toFixed(2)}%</b></div>`).join('');
-  const on=i=>{hl.querySelectorAll('div').forEach(d=>d.classList.toggle('on',d.dataset.i==i));svg.querySelectorAll('g').forEach(g=>g.style.opacity=i==null||g.dataset.i==i?1:.35)};
-  svg.onmouseover=e=>{const g=e.target.closest('g');on(g?g.dataset.i:null)};svg.onmouseleave=()=>on(null);
-  svg.onclick=e=>{const g=e.target.closest('g');if(g)copy(hs.find(h=>h.i==g.dataset.i).addr)};
-  hl.onmouseover=e=>{const d=e.target.closest('div[data-i]');on(d?d.dataset.i:null)};hl.onmouseleave=()=>on(null);
-  hl.onclick=e=>{const d=e.target.closest('div[data-i]');if(d)copy(hs.find(h=>h.i==d.dataset.i).addr)};
-  S.lastR=R;R._bub=true;
-}
-const bro=new ResizeObserver(()=>{if(S.lastR&&$('#bub'))drawBub(S.lastR)});bro.observe(document.body);
-
-$('#repIn').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy)});
-$('#caForm').addEventListener('submit',e=>{e.preventDefault();check($('#caIn').value)});
-$('#caIn').addEventListener('paste',e=>{const t=(e.clipboardData?.getData('text')||'').trim();if(isEvm(t)||isSol(t)){e.preventDefault();check(t)}});
-function renderRecent(){$('#recent').innerHTML=S.recent.map(r=>`<button type="button" class="chip" data-ca="${esc(r.ca)}">${esc(r.sym||short(r.ca))}</button>`).join('')}
-$('#recent').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b)check(b.dataset.ca)});
-
-/* ===== KOL list ===== */
-function renderKols(){
-  const body=$('#kolBody');
-  if(!S.kols.length){body.innerHTML=`<tr><td colspan="5" style="padding:16px 0"><div class="empty">Chưa có ví nào. Thêm ví KOL bạn tin là thật, ví dụ ví họ đã công khai trên X, kolscan hay GMGN.</div></td></tr>`;return}
-  const rows=S.kols.map((k,i)=>({k,i,h:S.hits[k.addr]||[]})).sort((a,b)=>b.h.length-a.h.length);
-  body.innerHTML=rows.map(({k,i,h})=>`<tr><td><b>${esc(k.name)}</b>${k.x?`<br><a href="https://x.com/${esc(k.x.replace(/^@/,''))}" target="_blank" rel="noopener" style="font-size:13px">${esc('@'+k.x.replace(/^@/,''))}</a>`:''}</td><td>${k.chain==='solana'?'<span class="ch solana">Solana</span>':'<span class="ch bsc">EVM</span>'}</td><td><button type="button" class="btn" data-copy="${esc(k.addr)}" style="font-size:13px">${esc(short(k.addr))}</button></td><td class="r">${h.length?h.slice(0,4).map(x=>`<button type="button" class="tag hot" data-ca="${esc(x.ca)}" style="border:0;cursor:pointer">${esc(x.sym)}</button>`).join(' '):'<span style="color:#5b5e7d">–</span>'}</td><td class="r"><button type="button" class="btn" data-del="${i}" aria-label="Xoá ${esc(k.name)}">Xoá</button></td></tr>`).join('');
-}
-$('#kolBody').addEventListener('click',e=>{
-  const c=e.target.closest('[data-copy]');if(c)return copy(c.dataset.copy);
-  const a=e.target.closest('[data-ca]');if(a)return check(a.dataset.ca);
-  const d=e.target.closest('[data-del]');if(d){S.kols.splice(+d.dataset.del,1);sv('soi.kols',S.kols);renderKols();toast('Đã xoá')}
-});
-const addK=(name,addr,x)=>{addr=(addr||'').trim();const chain=isEvm(addr)?'evm':isSol(addr)?'solana':null;if(!chain||!name)return false;if(S.kols.some(k=>same(k.addr,addr)))return false;S.kols.push({name:name.trim(),addr,chain,x:(x||'').trim()});return true};
-$('#addKol').onclick=()=>{$('#kolForm').reset();$('#dlgKol').showModal()};
-$('#kAddr').addEventListener('input',e=>{const v=e.target.value.trim();if(isEvm(v))$('#kChain').value='evm';else if(isSol(v))$('#kChain').value='solana'});
-$('#kolForm').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;if(!addK($('#kName').value,$('#kAddr').value,$('#kX').value)){e.preventDefault();toast('Ví không hợp lệ hoặc đã có');return}sv('soi.kols',S.kols);renderKols();toast('Đã thêm')});
-$('#bulkKol').onclick=()=>{$('#bulkIn').value='';$('#dlgBulk').showModal()};
-$('#bulkForm').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;const t=$('#bulkIn').value.trim();let n=0;
-  try{const a=JSON.parse(t);if(Array.isArray(a))a.forEach(k=>{if(addK(k.name,k.addr,k.x))n++})}catch(err){t.split(/\n+/).forEach(l=>{const p=l.split(/[,\t;|]+/).map(s=>s.trim());if(p.length>=2&&addK(p[0],p[1],p[2]))n++})}
-  sv('soi.kols',S.kols);renderKols();toast(`Đã nhập ${n} ví`)});
-$('#expKol').onclick=()=>copy(JSON.stringify(S.kols));
-
-/* settings */
-$('#openSet').onclick=()=>{$('#sHelius').value=S.keys.helius||'';$('#sBsc').value=S.keys.bsc||'';$('#sRh').value=S.keys.rh||'';$('#dlgSet').showModal()};
-$('#setForm').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;S.keys={helius:$('#sHelius').value.trim(),bsc:$('#sBsc').value.trim(),rh:$('#sRh').value.trim()};sv('soi.keys',S.keys);toast('Đã lưu')});
-
-
-/* motion */
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-{const h=$('#h1');let k=0;h.innerHTML=h.innerHTML.split('<br>').map(l=>l.split(' ').map(w=>`<span class="w" style="animation-delay:${(k++*.09).toFixed(2)}s">${w}</span>`).join(' ')).join('<br>')}
-if(!still){const hero=document.querySelector('.hero');let raf=0;hero.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const r=hero.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;document.querySelectorAll('#heroArt .par').forEach(g=>{const d=+g.dataset.d;g.style.transform=`translate(${(-x*d*2).toFixed(1)}px,${(-y*d*2).toFixed(1)}px)`})})});hero.addEventListener('pointerleave',()=>document.querySelectorAll('#heroArt .par').forEach(g=>g.style.transform=''))}
-function renderTick(){const t=S.hot.slice().sort((a,b)=>(b.volume?.h24||0)-(a.volume?.h24||0)).slice(0,24);if(!t.length)return;
-  const one=t.map(p=>`<button type="button" data-ca="${esc(p.baseToken.address)}"><span>${esc(p.baseToken.symbol)}</span><span>${price(p.priceUsd)}</span>${pct(p.priceChange?.h1)}</button>`).join('');
-  $('#tick').innerHTML=one+one;$('#tick').style.animationDuration=Math.max(30,t.length*4)+'s'}
-$('#tick').addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(b)check(b.dataset.ca)});
-const countUp=(el,to)=>{if(still){el.textContent=to;return}const t0=performance.now();const f=n=>{const k=Math.min(1,(n-t0)/900);el.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
-/* boot */
-renderRecent();renderKols();renderHot();loadMetas();gmProbe().finally(loadHot);
-setInterval(()=>{if(!document.hidden)loadHot()},20000);
-setInterval(()=>{if(!document.hidden)loadMetas()},120000);
-const h0=decodeURIComponent(location.hash.slice(1));if(isEvm(h0)||isSol(h0))check(h0);
-}
-</script>
+<script src="js/verdict.js"></script>
+<script src="js/report.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

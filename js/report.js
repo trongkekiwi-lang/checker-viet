@@ -1,0 +1,424 @@
+/* soi. report — soi một CA: tải dữ liệu từng bước, chạy engine + verdict, vẽ báo cáo */
+const KIND = { dev: ['#ffd60a', 'Dev / creator'], kol: ['#ff3d8b', 'KOL'], rat: ['#ff8a00', 'Sniper / bundler / insider'], sm: ['#00c2a8', 'Smart money'], lp: ['#3b4dff', 'Pool / LP'], lock: ['#12b76a', 'Khoá / burn'], cex: ['#9aa0c8', 'Sàn / contract'], h: ['#5d6396', 'Holder'] };
+const OPC = ['#ff3d8b', '#ff8a00', '#00c2a8', '#ffd60a', '#7d8bff', '#e8452c', '#12b76a', '#c46bff', '#3ec8ff', '#ff9ecb'];
+const WHY = { funder: 'cùng ví nạp tiền', funder2: 'chung nguồn tiền 2 bước', funder3: 'chung nguồn tiền 3 bước', direct: 'chuyển cho nhau', pack: 'mua cùng giây, số tiền gần nhau' };
+const BANDVN = { CLEAN: ['Sạch', 'var(--grn)'], OK: ['Ổn', 'var(--grn)'], RISKY: ['Rủi ro', 'var(--yel)'], DANGER: ['Nguy hiểm', 'var(--red)'], TOO_EARLY: ['Quá sớm để chấm', 'var(--line)'] };
+const PARTVN = { operator: 'Nhóm lớn nhất xả được bao nhiêu', virgin: 'Ví mới tinh trong top', transfer: 'Token nhận qua chuyển khoản', sniper: 'Sniper 30 giây đầu chưa bán', concentration: 'Độ tập trung top 20' };
+const RUGVN = { linked: 'ví liên kết', transfer: 'ví nhận chuyển khoản', fresh: 'ví mới tinh', bundle: 'sniper, bundler chưa bán' };
+const LVL = { red: 'var(--red)', yellow: 'var(--yel)', green: 'var(--grn)' };
+const CEX_RE = /binance|okx|coinbase|bybit|kraken|kucoin|gate|mexc|bitget|htx|huobi|crypto\.com|bitfinex|bitstamp|upbit|bithumb|exchange|cex/i;
+
+let scanId = 0;
+const RS = { cur: null };
+
+/* ---------- tải dữ liệu ---------- */
+async function check(raw) {
+  const ca = (raw || '').trim();
+  if (!isEvm(ca) && !isSol(ca)) { toast('CA không hợp lệ'); return; }
+  const my = ++scanId;
+  $('#caIn').value = ca;
+  try { history.replaceState(null, '', '#' + ca); } catch (e) {}
+  const sec = $('#report'); sec.hidden = false;
+  $('#repIn').innerHTML = `<div class="skel"><p class="load">Đang soi ${esc(short(ca))}</p></div>`;
+  sec.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+
+  const R = { ca, my, steps: {} }; RS.cur = R;
+  let pairs = [];
+  try { pairs = (await dsTokenPairs(ca)).filter(p => same(p.baseToken?.address, ca)); } catch (e) { R.dsErr = e.message; }
+  if (my !== scanId) return;
+  pairs.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+  R.pairs = pairs; R.P = pairs[0] || null;
+  R.chain = R.P?.chainId || (isSol(ca) ? 'solana' : 'bsc');
+  if (!GC[R.chain]) { $('#repIn').innerHTML = `<div class="empty">Token này nằm trên ${esc(R.P.chainId)}, trang hiện hỗ trợ Solana, BSC và Robinhood.</div>`; return; }
+  const draw = () => { if (my === scanId) renderReport(R); };
+  draw();
+
+  // nguồn ngoài GMGN chạy song song
+  const side = [
+    J(`https://api.geckoterminal.com/api/v2/networks/${GT_NET[R.chain]}/tokens/${ca}/info`).then(r => R.gt = r.data?.attributes || null, () => R.gt = null).then(draw),
+    J(`${DS}/orders/v1/${R.chain}/${ca}`).then(o => R.orders = Array.isArray(o) ? o : (o?.orders || []), () => R.orders = []).then(draw),
+    findMetas(ca).then(m => R.metaHits = m, () => R.metaHits = []).then(draw),
+  ];
+
+  // GMGN theo thứ tự ưu tiên, vẽ lại sau mỗi bước
+  const g = GC[R.chain];
+  const step = (k, pr) => pr.then(v => { R[k] = v; }, e => { R[k] = null; R.steps[k + 'Err'] = e.message; }).then(draw);
+  await Promise.all([
+    step('gi', gm('/v1/token/info', { chain: g, address: ca })),
+    step('sec', gm('/v1/token/security', { chain: g, address: ca })),
+    step('hRaw', gm('/v1/market/token_top_holders', { chain: g, address: ca, limit: 100 }).then(d => d?.list || [])),
+  ]);
+  if (my !== scanId) return;
+  if (!R.gi && !R.P) { $('#repIn').innerHTML = `<div class="empty">Không tìm thấy token <b>${esc(ca)}</b> trên DexScreener hay GMGN.${R.dsErr ? ' Lỗi mạng: ' + esc(R.dsErr) : ''} <button type="button" class="btn" id="retry">Thử lại</button></div>`; $('#retry').onclick = () => check(ca); return; }
+  addRecent(R);
+  if (!R.sec || !R.hRaw?.length) await step('gp', goplus(R.chain, ca));
+  if (!R.hRaw?.length && R.gp?.holders?.length) R.hRaw = gpHolders(R.gp, R);   // GMGN lỗi: lấy top holder từ GoPlus (không có nguồn tiền)
+  R.gmDown = !R.gi && !R.hRaw?.length ? true : gmBanned();
+  const creator = R.gi?.dev?.creator_address;
+  await Promise.all([
+    creator ? step('dev', gm('/v1/user/created_tokens', { chain: g, wallet_address: creator }).then(devSummary)) : Promise.resolve(),
+    step('kolH', gm('/v1/market/token_top_holders', { chain: g, address: ca, limit: 50, tag: 'renowned' }).then(d => d?.list || [])),
+  ]);
+  if (my !== scanId) return;
+  runEngine(R); draw();
+  await traceFunders(R, draw);
+  if (my !== scanId) return;
+  runEngine(R); R.done = true; draw();
+  await Promise.allSettled(side);
+  recordKolHits(R);
+}
+
+function gpHolders(g, R) {
+  const pools = new Set((R.pairs || []).map(p => p.pairAddress));
+  return g.holders.map(h => { const a = h.account || h.address; return { address: a, balance: +h.balance || 0, amount_percentage: +h.percent || 0, addr_type: +h.is_locked === 1 ? 1 : (pools.has(a) || /pool|amm|raydium|pump|meteora|orca/i.test(h.tag || '') ? 2 : 0), name: h.tag || '', exchange: h.tag || '', tags: [] }; });
+}
+function devSummary(d) {
+  if (!d) return null;
+  const now = Date.now() / 1000;
+  const toks = d.tokens || [];
+  d.dead = toks.filter(t => +t.market_cap < 5000 && now - (+t.create_timestamp || now) > 86400).length;
+  d.listed = toks.length;
+  return d;
+}
+
+async function findMetas(ca) {
+  if (!S.metas) await loadMetas();
+  S.metaCache = S.metaCache || {};
+  const out = [];
+  await Promise.allSettled((S.metas || []).slice(0, 8).map(async m => {
+    let c = S.metaCache[m.slug];
+    if (!c || Date.now() - c.t > 3e5) { const r = await J(`${DS}/metas/meta/v1/${encodeURIComponent(m.slug)}`); c = S.metaCache[m.slug] = { t: Date.now(), set: new Set((r.pairs || []).map(p => (p.baseToken?.address || '').toLowerCase())) }; }
+    if (c.set.has(ca.toLowerCase())) out.push(m.name);
+  }));
+  return out;
+}
+
+/* chuẩn hoá holder GMGN cho engine */
+function normHolders(R) {
+  const gi = R.gi || {}, launch = +gi.open_timestamp || +gi.creation_timestamp || (R.P?.pairCreatedAt ? R.P.pairCreatedAt / 1000 : 0);
+  R.launchTs = launch;
+  return (R.hRaw || []).map(x => {
+    const t = [...(x.tags || []), ...(x.maker_token_tags || [])];
+    const ts = +x.start_holding_at || 0;
+    return {
+      addr: x.address, bal: +x.balance || +x.amount_cur || 0, pct: (+x.amount_percentage || 0) * 100,
+      infra: +x.addr_type === 1 || +x.addr_type === 2, exchange: x.exchange || '',
+      fresh: t.includes('fresh_wallet') || x.is_new === true, transferIn: x.transfer_in === true || t.includes('transfer_in'),
+      sniper: t.includes('sniper') || (!!launch && !!ts && ts - launch <= 30), bundler: t.includes('bundler'), rat: t.includes('rat_trader'),
+      sold: +x.sell_amount_percentage > 0.02, devSide: t.includes('creator') || t.includes('dev_team') || same(x.address, gi.dev?.creator_address),
+      kol: t.includes('kol') || t.includes('renowned'), smart: t.includes('smart_degen') || t.includes('pump_smart'),
+      funder: x.native_transfer?.from_address || '', fundName: x.native_transfer?.name || '',
+      out: x.token_transfer_out?.address || '', buyUsd: +x.history_bought_cost || 0, ts,
+      label: x.twitter_username ? '@' + x.twitter_username : (x.name || (x.exchange || '')),
+    };
+  });
+}
+function kolMap(R) {
+  const k = {};
+  (R.kolH || []).forEach(x => { if (x.address) k[x.address] = x.twitter_username ? '@' + x.twitter_username : (x.name || 'KOL'); });
+  Object.entries(S.feedKols || {}).forEach(([a, n]) => k[a] = k[a] || n);
+  S.kols.forEach(x => k[x.addr] = k[x.addr] || x.name);
+  (R.hRaw || []).forEach(x => { const t = x.tags || []; if (t.includes('kol') || t.includes('renowned')) k[x.address] = k[x.address] || (x.twitter_username ? '@' + x.twitter_username : 'KOL'); });
+  return k;
+}
+function runEngine(R) {
+  if (!R.hRaw?.length) return;
+  const gi = R.gi || {};
+  R.hs = R.hs || normHolders(R);
+  R.chains = R.chains || {};
+  R.cexFunded = R.cexFunded || {};
+  for (const h of R.hs) {
+    if (!R.chains[h.addr]) R.chains[h.addr] = h.funder ? [h.funder] : [];
+    if (h.funder && h.fundName && CEX_RE.test(h.fundName)) R.cexFunded[h.funder] = true;
+  }
+  const reserve = +R.P?.liquidity?.base || +gi.pool?.base_reserve || 0;
+  R.an = SoiEngine.analyze(R.hs.map(h => ({ ...h })), {
+    supply: +gi.total_supply || +gi.circulating_supply || +R.gp?.total_supply || 0, reserve, liqUsd: R.P?.liquidity?.usd ?? (+gi.liquidity || null),
+    launchTs: R.launchTs, creator: gi.dev?.creator_address || '', chains: R.chains, cexFunded: R.cexFunded, kols: kolMap(R),
+    holderCount: +gi.holder_count || null,
+  });
+}
+/* truy nguồn tiền bước 2–3 cho các ví nạp tiền quan trọng nhất (mỗi ví tốn 3 điểm rate limit) */
+async function traceFunders(R, draw) {
+  if (!R.an) return;
+  const ex = window.SOI_EXCHANGES || {}, g = GC[R.chain], my = R.my;
+  const creator = R.gi?.dev?.creator_address;
+  const weight = new Map();
+  for (const h of R.an.H) if (h.funder && !ex[h.funder] && !R.cexFunded[h.funder]) weight.set(h.funder, (weight.get(h.funder) || 0) + h.bal);
+  const hop1 = [...weight.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]).slice(0, 10);
+  if (creator && !hop1.includes(creator)) hop1.unshift(creator);
+  const parentOf = {};
+  R.traceStep = `Đang truy nguồn tiền: 0/${hop1.length} ví`; draw();
+  let i = 0;
+  await Promise.all(hop1.map(f => gm('/v1/user/wallet_stats', { chain: g, wallet_address: f, period: '7d' }).then(d => {
+    const c = (Array.isArray(d) ? d[0] : d)?.common || {};
+    if (c.fund_from && CEX_RE.test(c.fund_from)) R.cexFunded[c.fund_from_address || f + ':cex'] = true;
+    else if (c.fund_from_address) parentOf[f] = c.fund_from_address;
+    if (c.twitter_username) (S.feedKols = S.feedKols || {})[f] = S.feedKols[f] || '@' + c.twitter_username;
+  }, () => {}).then(() => { if (my === scanId) { R.traceStep = `Đang truy nguồn tiền: ${++i}/${hop1.length} ví`; draw(); } })));
+  // gắn bước 2 vào chuỗi, và bước 2 của dev
+  for (const k in R.chains) { const c = R.chains[k]; if (c[0] && parentOf[c[0]] && c.length === 1) c.push(parentOf[c[0]]); }
+  if (creator) R.chains[creator] = [parentOf[creator]].filter(Boolean);
+  // bước 3: chỉ cho các ví bước 2 dùng chung (nơi farm hay giấu)
+  const cnt = {};
+  Object.values(R.chains).forEach(c => { if (c[1] && !ex[c[1]]) cnt[c[1]] = (cnt[c[1]] || 0) + 1; });
+  const hop2 = Object.entries(cnt).filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]).map(e => e[0]).slice(0, 4);
+  const p2 = {};
+  await Promise.all(hop2.map(f => gm('/v1/user/wallet_stats', { chain: g, wallet_address: f, period: '7d' }).then(d => {
+    const c = (Array.isArray(d) ? d[0] : d)?.common || {};
+    if (c.fund_from_address && !(c.fund_from && CEX_RE.test(c.fund_from))) p2[f] = c.fund_from_address;
+  }, () => {})));
+  for (const k in R.chains) { const c = R.chains[k]; if (c[1] && p2[c[1]] && c.length === 2) c.push(p2[c[1]]); }
+  R.traceStep = '';
+}
+function recordKolHits(R) {
+  const sym = R.P?.baseToken?.symbol || R.gi?.symbol || short(R.ca);
+  (R.hs || []).forEach(h => {
+    const k = S.kols.find(x => same(x.addr, h.addr)); if (!k) return;
+    const arr = S.hits[k.addr] = S.hits[k.addr] || [];
+    if (!arr.some(y => y.ca === R.ca)) arr.unshift({ ca: R.ca, sym, t: Date.now() });
+    arr.length = Math.min(arr.length, 30);
+  });
+  sv('soi.hits', S.hits); renderKols();
+}
+
+/* ---------- vẽ ---------- */
+function tokenMeta(R) {
+  const P = R.P || {}, gi = R.gi || {}, b = P.baseToken || {};
+  return { sym: b.symbol || gi.symbol || '?', name: b.name || gi.name || '', img: P.info?.imageUrl || gi.logo || R.gt?.image_url || '' };
+}
+function renderReport(R) {
+  const P = R.P || {}, gi = R.gi || {}, ca = R.ca, m = tokenMeta(R);
+  const V = SoiVerdict.verdict(R); R.V = V;
+  const pr = gi.price || {};
+  const priceNow = +P.priceUsd || +pr.price;
+  const mc = P.marketCap || P.fdv || (priceNow && gi.circulating_supply ? priceNow * +gi.circulating_supply : null);
+  const liq = P.liquidity?.usd ?? (+gi.liquidity || null);
+  const loading = !R.done;
+  const watched = WL.has(ca);
+  const gmUrl = `https://gmgn.ai/${GC[R.chain]}/token/${ca}`;
+  const chg = k => P.priceChange?.[k] ?? (pr['price_' + { m5: '5m', h1: '1h', h6: '6h', h24: '24h' }[k]] ? (priceNow / +pr['price_' + { m5: '5m', h1: '1h', h6: '6h', h24: '24h' }[k]] - 1) * 100 : NaN);
+  const ath = +gi.ath_price;
+
+  $('#repIn').innerHTML = `
+  <div class="vcard lvl-${V.level}">
+    <div class="vtok">
+      ${m.img ? `<img src="${esc(m.img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${initials(m.sym)}'}))">` : `<span class="ph">${initials(m.sym)}</span>`}
+      <div><h2>${esc(m.sym)}<small>${esc(m.name)}</small></h2>
+        <div class="addr"><span class="ch ${esc(R.chain)}">${esc(CH[R.chain])}</span><button type="button" data-copy="${esc(ca)}" title="Sao chép CA">${esc(short(ca))}</button>${gi.launchpad_platform ? `<span class="pill">${esc(gi.launchpad_platform)}</span>` : ''}<span class="mute">${age((+gi.open_timestamp || +gi.creation_timestamp) * 1000 || P.pairCreatedAt)}</span></div>
+        <div class="vstats">
+          <div><small>Giá</small><b>${price(priceNow)}</b></div>
+          <div><small>Vốn hoá</small><b>${usd(mc)}</b></div>
+          <div><small>Thanh khoản</small><b>${usd(liq)}</b></div>
+          <div><small>Holder</small><b>${gi.holder_count ? num(gi.holder_count, 1) : '–'}</b></div>
+          <div><small>1h · 24h</small><b>${pct(chg('h1'))} ${pct(chg('h24'))}</b></div>
+          ${ath ? `<div><small>Cách đỉnh</small><b>${pct((priceNow / ath - 1) * 100)}</b></div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="vmain">
+      <div class="vring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="${LVL[V.level]}" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${(326.7 * (1 - V.score / 100)).toFixed(1)}" transform="rotate(-90 60 60)"/></svg><b class="sc">${V.score}</b><small>/100</small></div>
+      <div class="vtxt"><span class="vlvl">${V.title}</span><p>${V.action}</p>
+        <ol class="reasons">${V.reasons.map(r => `<li class="${r.good ? 'g' : r.sev >= 50 ? 'b' : 'w'}">${esc(r.t)}</li>`).join('')}</ol>
+        ${loading ? `<p class="load small">${esc(R.traceStep || 'Đang tải thêm dữ liệu, kết luận có thể đổi')}</p>` : ''}
+      </div>
+    </div>
+    <div class="vact">
+      <a class="btn primary big" href="${esc(gmUrl)}" target="_blank" rel="noopener">Mua trên GMGN</a>
+      <button type="button" class="btn" id="wlBtn">${watched ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>
+      <button type="button" class="btn" id="shareBtn">Ảnh chia sẻ</button>
+      <a class="btn" href="${esc(P.url || `https://dexscreener.com/${R.chain}/${ca}`)}" target="_blank" rel="noopener">Chart</a>
+      <button type="button" class="btn" data-copy="${esc(location.href.split('#')[0] + '#' + ca)}">Copy link</button>
+    </div>
+    ${R.gmDown ? `<p class="gmwarn">GMGN đang giới hạn key nên báo cáo dùng dữ liệu dự phòng (DexScreener, GoPlus), thiếu phần KOL, lịch sử dev và nguồn tiền. Thử soi lại sau 1–2 phút. <button type="button" class="btn" onclick="check('${esc(ca)}')">Soi lại</button></p>` : ''}
+  </div>
+  <nav class="secnav scroll">${[['s-mk', 'Giao dịch'], ['s-ct', 'Hợp đồng'], ['s-hd', 'Người cầm'], ['s-dv', 'Dev'], ['s-kl', 'KOL'], ['s-sc', 'Cộng đồng']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+  <div class="rgrid">
+    ${cardMarket(R, priceNow)}
+    ${cardContract(R, V)}
+    ${cardDev(R, V)}
+    ${cardHolders(R)}
+    ${cardKol(R, V)}
+    ${cardOps(R)}
+    ${cardSocial(R, V, m)}
+  </div>`;
+  $('#wlBtn').onclick = () => { WL.toggle(R); renderReport(R); };
+  $('#shareBtn').onclick = () => openShare(R);
+  if (!R._shown) { R._shown = true; $$('#repIn .vcard,#repIn .card').forEach((el, i) => { el.classList.add('in-up'); el.style.animationDelay = Math.min(i * .06, .4) + 's'; }); }
+  if ($('#bub')) drawBub(R);
+}
+const checksFor = (V, area) => V.all.filter(s => s.area === area).sort((a, b) => (b.sev || 0) - (a.sev || 0)).map(s => `<li class="${s.good ? 'g' : s.sev >= 50 ? 'b' : 'w'}">${esc(s.t)}</li>`).join('');
+
+function cardMarket(R, priceNow) {
+  const pr = R.gi?.price, P = R.P || {};
+  const tfs = [['5m', 'm5', '5 phút'], ['1h', 'h1', '1 giờ'], ['6h', 'h6', '6 giờ'], ['24h', 'h24', '24 giờ']];
+  const rows = tfs.map(([g, d, lab]) => {
+    const b = pr ? +pr['buy_volume_' + g] : NaN, s = pr ? +pr['sell_volume_' + g] : NaN;
+    const bu = pr ? +pr['buys_' + g] : P.txns?.[d]?.buys, se = pr ? +pr['sells_' + g] : P.txns?.[d]?.sells;
+    const ch = P.priceChange?.[d] ?? (pr && +pr['price_' + g] ? (priceNow / +pr['price_' + g] - 1) * 100 : NaN);
+    const tot = (b || 0) + (s || 0), bw = tot ? b / tot * 100 : 50;
+    return `<div class="pres"><span>${lab}</span><b>${pct(ch)}</b><i title="Mua ${usd(b)} · Bán ${usd(s)}"><em style="width:${bw.toFixed(0)}%"></em></i><small><span class="up">${num(bu || 0, 0)} mua ${isFinite(b) ? usd(b) : ''}</span> · <span class="dn">${num(se || 0, 0)} bán ${isFinite(s) ? usd(s) : ''}</span></small></div>`;
+  }).join('');
+  const pool = R.gi?.pool;
+  return `<div class="card" id="s-mk"><h3><span class="dot" style="background:var(--blue)"></span>Giao dịch</h3>
+    <div class="presl">${rows}</div>
+    ${pool ? `<p class="mute small">Pool ${esc(R.gi.pool?.exchange || P.dexId || '')} · thanh khoản ban đầu ${usd(pool.initial_liquidity)} · hiện ${usd(pool.liquidity)}${R.gi.ath_price ? ` · đỉnh ${price(R.gi.ath_price)}` : ''}</p>` : ''}</div>`;
+}
+function cardContract(R, V) {
+  const s = R.sec || {}, lock = s.lock_summary;
+  const facts = R.chain === 'solana'
+    ? [['Quyền mint', s.renounced_mint === true ? 'Đã bỏ' : s.renounced_mint === false ? 'Còn' : '?'], ['Quyền freeze', s.renounced_freeze_account === true ? 'Đã bỏ' : s.renounced_freeze_account === false ? 'Còn' : '?']]
+    : [['Honeypot', +s.honeypot === 1 ? 'Có' : s.honeypot !== undefined ? 'Không' : '?'], ['Verify', +s.open_source === 1 ? 'Có' : s.open_source !== undefined ? 'Chưa' : '?']];
+  facts.push(['LP', s.burn_status === 'burn' ? 'Đã đốt' : lock?.lock_percent ? `Khoá ${pc(+lock.lock_percent)}` : '?'], ['Thuế mua / bán', `${pc(+s.buy_tax || 0)} / ${pc(+s.sell_tax || 0)}`]);
+  return `<div class="card" id="s-ct"><h3><span class="dot" style="background:var(--grn)"></span>Hợp đồng</h3>
+    <div class="facts">${facts.map(f => `<div><small>${f[0]}</small><b>${f[1]}</b></div>`).join('')}</div>
+    <ul class="checks">${checksFor(V, 'contract') || (R.sec === undefined ? '<li class="n load">Đang quét contract</li>' : '<li class="n">Chưa lấy được dữ liệu bảo mật</li>')}${checksFor(V, 'market')}</ul></div>`;
+}
+function cardHolders(R) {
+  const has = R.hRaw?.length || R.gp?.holders?.length;
+  const st = R.gi?.stat || {}, ws = R.gi?.wallet_tags_stat || {};
+  return `<div class="card wide2" id="s-hd"><h3><span class="dot" style="background:var(--pink)"></span>Bubble map holder</h3>
+    ${R.gi ? `<div class="tags"><span class="tag">${num(ws.smart_wallets || 0, 0)} smart money</span><span class="tag hot">${num(ws.renowned_wallets || 0, 0)} KOL</span><span class="tag">${num(ws.sniper_wallets || 0, 0)} sniper</span><span class="tag">${num(ws.bundler_wallets || 0, 0)} bundler</span><span class="tag">${num(ws.rat_trader_wallets || 0, 0)} insider</span><span class="tag">${num(ws.fresh_wallets || 0, 0)} ví mới</span><span class="tag">Top 10 giữ ${pc(+st.top_10_holder_rate)}</span></div>` : ''}
+    ${has ? `<div class="bubwrap"><svg id="bub" role="img" aria-label="Bubble map top holder"></svg><div class="hl" id="hl"></div></div>
+      <div class="legend">${Object.values(KIND).map(k => `<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('')}</div>
+      <p class="note">Mỗi vòng nét đứt là một nhóm ví của cùng một người chơi (chung nguồn tiền, chuyển token cho nhau, hoặc mua cùng giây). Bấm bong bóng để sao chép ví.</p>`
+      : R.hRaw === undefined ? '<p class="load">Đang lấy top 100 holder</p>' : '<div class="empty">Chưa lấy được holder cho token này.</div>'}
+  </div>`;
+}
+function cardOps(R) {
+  const an = R.an;
+  if (!an) return R.hRaw === undefined ? '' : '';
+  const big = an.ops[0], multi = an.ops.filter(o => o.wallets.length > 1), bv = BANDVN[an.band] || BANDVN.RISKY, imp = an.head.impact, side = an.side || [];
+  const col = k => { const v = an.parts[k] / an.C.WEIGHTS[k]; return v >= .7 ? 'var(--grn)' : v >= .35 ? 'var(--yel)' : 'var(--red)'; };
+  return `<div class="card full opc"><h3><span class="dot" style="background:var(--ink)"></span>Ai thật sự cầm token <span class="bandp" style="background:${bv[1]}">${bv[0]}${an.score != null ? ' · ' + an.score + '/100' : ''}</span></h3>
+  <p class="big">${an.H.length} ví top là <em>${an.ops.length} người chơi</em>. Nhóm lớn nhất giữ ${((big?.share || 0) * 100).toFixed(1)}% lượng lưu hành${imp != null ? `, xả hết thì giá rơi <em>${(imp * 100).toFixed(0)}%</em>` : ''}.</p>
+  <div class="og">
+    <div><p class="mute small">Điểm theo 5 phần, tổng 100</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k => `<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k] / an.C.WEIGHTS[k] * 100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
+    <div style="display:grid;gap:12px;align-content:start">
+      <ul class="checks">${an.gates.length ? an.gates.map(g => `<li class="${g.hard ? 'b' : 'w'}">${esc(g.t)}</li>`).join('') : '<li class="g">Không luật cảnh báo nào bị kích hoạt</li>'}</ul>
+      ${an.rug ? `<div class="rug"><small>Nếu toàn bộ ví đáng ngờ xả cùng lúc</small><br><b>Giá rơi ${(an.rug.drop * 100).toFixed(0)}%</b><br><small>${an.rug.parts.map(p => `${RUGVN[p.kind]} ${(p.share * 100).toFixed(1)}%`).join(' · ')}</small></div>` : ''}
+      ${side.length ? `<div><b style="color:var(--pink)">Ví phụ của KOL</b>${side.map(x => `<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>được ${esc(x.kol)} nạp tiền${x.hop > 1 ? ` qua ${x.hop - 1} ví trung gian` : ' trực tiếp'}</small></div>`).join('')}</div>` : ''}
+      ${an.devLinked.length ? `<p class="small"><b>${an.devLinked.length} ví</b> trong top được nạp tiền từ phía dev.</p>` : ''}
+    </div>
+    <div><p class="mute small">${multi.length ? `${multi.length} nhóm ví liên kết. Bấm một nhóm để xem trên bubble map.` : 'Không thấy nhóm ví liên kết nào trong top.'}</p>
+      <div class="oplist">${multi.slice(0, 7).map((o, i) => `<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i % OPC.length]}"></span><b>Nhóm ${i + 1} · ${o.wallets.length} ví</b><b>${(o.share * 100).toFixed(1)}%</b><small>${o.why.map(w => WHY[w] || w).join(', ')}${o.level === 'pack' ? ' (tín hiệu hành vi, tính 60%)' : ''}</small></button>`).join('')}</div></div>
+  </div>
+  <p class="note">Gộp ví theo chuỗi nguồn tiền tới 3 bước (bỏ qua ví sàn), chuyển token trực tiếp và pack mua cùng giây. Mức sập giá theo pool x·y=k: 1 − (R/(R+q))². Cách chấm học từ crawlscan và aiagentzoo.</p></div>`;
+}
+function cardDev(R, V) {
+  const gi = R.gi || {}, dv = gi.dev || {}, st = gi.stat || {}, D = R.dev;
+  const created = +st.creator_created_count || (D ? (+D.inner_count || 0) + (+D.open_count || 0) : 0);
+  const opened = D ? +D.open_count : +dv.creator_open_count;
+  const toks = (D?.tokens || []).slice().sort((a, b) => b.create_timestamp - a.create_timestamp).slice(0, 6);
+  const status = { creator_close: 'Đã bán hết', creator_hold: 'Còn cầm', hold: 'Còn cầm', sell: 'Đã bán' }[dv.creator_token_status] || '?';
+  return `<div class="card" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Lịch sử dev</h3>
+    ${dv.creator_address ? `<div class="addr"><button type="button" data-copy="${esc(dv.creator_address)}">${esc(short(dv.creator_address))}</button><a class="pill" href="https://gmgn.ai/${GC[R.chain]}/address/${esc(dv.creator_address)}" target="_blank" rel="noopener">Xem ví</a></div>` : ''}
+    <div class="facts">
+      <div><small>Token đã tạo</small><b>${created || '?'}</b></div>
+      <div><small>Lên được sàn</small><b>${opened >= 0 ? opened : '?'}${created ? ` <span class="mute">(${pc(opened / created)})</span>` : ''}</b></div>
+      <div><small>Token đã chết</small><b>${D ? D.dead + (D.listed ? `<span class="mute">/${D.listed}</span>` : '') : '?'}</b></div>
+      <div><small>Dev với token này</small><b>${status}</b></div>
+    </div>
+    ${D?.creator_ath_info?.ath_mc ? `<p class="small">Token tốt nhất: <b>${esc(D.creator_ath_info.token_symbol)}</b> đỉnh ${usd(D.creator_ath_info.ath_mc)}</p>` : ''}
+    <ul class="checks">${checksFor(V, 'dev') || '<li class="n">Chưa có dữ liệu dev</li>'}</ul>
+    ${toks.length ? `<div class="mini">${toks.map(t => `<button type="button" data-ca="${esc(t.token_address)}"><b>${esc(t.symbol)}</b><span>${usd(t.market_cap)}</span><small>${t.is_open ? 'lên sàn' : 'curve'} · ${age(t.create_timestamp * 1000)}</small></button>`).join('')}</div>` : ''}
+    ${dv.fund_from ? `<p class="mute small">Ví dev được nạp tiền từ ${esc(dv.fund_from)}</p>` : ''}</div>`;
+}
+function cardKol(R, V) {
+  const L = (R.kolH || []).slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0));
+  const mine = (R.hs || []).filter(h => S.kols.some(k => same(k.addr, h.addr)));
+  let body;
+  if (R.kolH === undefined) body = '<p class="load">Đang hỏi GMGN ví KOL nào đã vào</p>';
+  else if (!L.length) body = '<div class="empty">GMGN chưa ghi nhận ví KOL nào giao dịch token này.</div>';
+  else {
+    const hold = L.filter(x => +x.balance > 0).length;
+    body = `<p class="small"><b>${L.length}</b> KOL từng vào, <b>${hold}</b> còn cầm.</p><div class="kl">` + L.slice(0, 20).map(x => {
+      const n = x.twitter_username ? '@' + x.twitter_username : (x.name || short(x.address)), sold = +x.sell_amount_percentage || 0, pf = +x.profit || 0;
+      const stt = +x.balance > 0 ? (sold > 0.05 ? `đã chốt ${(sold * 100).toFixed(0)}%` : 'đang cầm') : 'đã thoát';
+      return `<div class="kolrow"><b>${x.twitter_username ? `<a href="https://x.com/${esc(x.twitter_username)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</b><span>${usd(x.usd_value)}</span>
+      <div class="pnl"><span class="pill">${esc(stt)}</span><span>Vốn ${usd(x.history_bought_cost)}</span><span class="${pf >= 0 ? 'up' : 'dn'}">Lãi lỗ ${pf >= 0 ? '+' : ''}${usd(pf)}</span><span class="mute">vào ${x.start_holding_at ? age(x.start_holding_at * 1000) + ' trước' : '?'}</span></div></div>`;
+    }).join('') + '</div>';
+  }
+  return `<div class="card" id="s-kl"><h3><span class="dot" style="background:var(--pink)"></span>KOL và smart money</h3>
+    ${body}
+    ${mine.length ? `<p class="small" style="color:var(--pink)">Ví trong danh sách của bạn đang cầm: ${mine.map(h => esc(S.kols.find(k => same(k.addr, h.addr)).name)).join(', ')}</p>` : ''}
+    <ul class="checks">${checksFor(V, 'kol')}</ul></div>`;
+}
+function cardSocial(R, V, m) {
+  const gi = R.gi || {}, lk = gi.link || {}, P = R.P || {}, info = P.info || {}, dv = gi.dev || {};
+  const desc = R.gt?.description || lk.description || '';
+  const links = [];
+  (info.websites || []).forEach(w => links.push(['Website', w.url]));
+  (info.socials || []).forEach(s => links.push([s.type === 'twitter' ? 'X' : s.type === 'telegram' ? 'Telegram' : s.type, s.url]));
+  if (!links.some(l => l[0] === 'X') && lk.twitter_username) links.push(['X', 'https://x.com/' + lk.twitter_username]);
+  if (!links.some(l => l[0] === 'Website') && lk.website) links.push(['Website', lk.website]);
+  if (!links.some(l => l[0] === 'Telegram') && lk.telegram) links.push(['Telegram', lk.telegram]);
+  const paid = (R.orders || []).filter(o => o.status === 'approved');
+  const tags = [];
+  (R.metaHits || []).forEach(x => tags.push(['hot', 'Narrative: ' + x]));
+  if (paid.length) tags.push(['warn', 'Dex paid']);
+  if (+dv.dexscr_boost_fee > 0) tags.push(['warn', 'Đã mua boost $' + dv.dexscr_boost_fee]);
+  if (+dv.cto_flag) tags.push(['hot', 'CTO']);
+  if (gi.og) tags.push(['', 'OG']);
+  if (+gi.visiting_count) tags.push(['', `${num(gi.visiting_count, 0)} lượt tìm trên GMGN`]);
+  const xq = `https://x.com/search?q=${encodeURIComponent('$' + m.sym)}&f=live`, xca = `https://x.com/search?q=${encodeURIComponent(R.ca)}&f=live`;
+  return `<div class="card full" id="s-sc"><h3><span class="dot" style="background:var(--yel)"></span>Narrative và cộng đồng</h3>
+    ${desc ? `<p>${esc(desc.length > 380 ? desc.slice(0, 380) + '…' : desc)}</p>` : R.gt === undefined && !R.gi ? '<p class="load">Đang đọc mô tả</p>' : '<p class="mute">Dự án không đăng mô tả.</p>'}
+    ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>` : ''}
+    <div class="facts"><div><small>X đổi tên</small><b>${(dv.twitter_name_change_history || []).length} lần</b></div><div><small>Dev xoá bài</small><b>${num(dv.twitter_del_post_token_count || 0, 0)}</b></div><div><small>Logo trùng</small><b>${num(gi.image_dup_count || 0, 0)} token</b></div><div><small>Dev quảng bá</small><b>${num(dv.twitter_create_token_count || 0, 0)} token</b></div></div>
+    <ul class="checks">${checksFor(V, 'social')}</ul>
+    <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$' + m.sym)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div>
+    <p class="note">Số lượt nhắc trên X và chất lượng nhóm Telegram cần API trả phí của X, nên trang dẫn bạn sang trang tìm kiếm của X.</p></div>`;
+}
+
+/* ---------- bubble map ---------- */
+function classify(h) {
+  if (S.kols.some(k => same(k.addr, h.addr)) || h.kol) return 'kol';
+  if (h.devSide) return 'dev';
+  if (h.infra) return /burn|dead|lock/i.test(h.exchange) ? 'lock' : 'lp';
+  if (h.sniper || h.bundler || h.rat) return 'rat';
+  if (h.smart) return 'sm';
+  return 'h';
+}
+function drawBub(R) {
+  const svg = $('#bub'), hl = $('#hl'); if (!svg || !R.hs) return;
+  const W = svg.clientWidth || 500, H = Math.max(340, Math.min(460, W * .8));
+  svg.style.height = H + 'px';
+  const an = R.an, pct = h => +h.pct || 0;
+  const ops = an ? an.ops : R.hs.filter(h => !h.infra).slice(0, 40).map(h => ({ wallets: [h], share: 0 }));
+  const infra = R.hs.filter(h => h.infra).slice(0, 3).map(h => ({ wallets: [{ ...h, label: h.exchange || 'pool' }], single: true }));
+  let gi = 0;
+  const groups = [...ops.map(o => ({ o, wallets: o.wallets.map(w => ({ ...w })), single: o.wallets.length === 1, col: o.wallets.length > 1 ? OPC[(gi++) % OPC.length] : null })), ...infra];
+  const all = groups.flatMap(g => g.wallets), max = Math.max(...all.map(pct), .01), sc = Math.min(W, H) * .15;
+  const rad = h => Math.max(5, Math.sqrt(pct(h) / max) * sc);
+  groups.forEach(g => {
+    const B = [];
+    g.wallets.sort((a, b) => pct(b) - pct(a)).forEach(h => { const r = rad(h); let x = 0, y = 0; if (B.length) { for (let t = 1; t < 3000; t++) { const a = t * .5, d = t * .35; x = Math.cos(a) * d; y = Math.sin(a) * d; if (B.every(b => Math.hypot(b.x - x, b.y - y) >= b.r + r + 1.5)) break; } } B.push({ h, x, y, r }); });
+    g.B = B; g.R = Math.max(...B.map(b => Math.hypot(b.x, b.y) + b.r)) + (g.single ? 0 : 6);
+  });
+  const cx = W / 2, cy = H / 2, Pl = [];
+  groups.sort((a, b) => b.R - a.R).forEach(g => { let x = cx, y = cy; if (Pl.length) { for (let t = 1; t < 9000; t++) { const a = t * .37, d = t * .45; x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d * .85; if (x - g.R < 2 || x + g.R > W - 2 || y - g.R < 16 || y + g.R > H - 2) continue; if (Pl.every(p => Math.hypot(p.x - x, p.y - y) >= p.R + g.R + 4)) break; } } g.x = x; g.y = y; Pl.push(g); });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let idx = 0; const rows = [];
+  svg.innerHTML = groups.map(g => {
+    const n = g.col ? OPC.indexOf(g.col) + 1 : 0;
+    const ring = g.single ? '' : `<circle cx="${g.x}" cy="${g.y}" r="${g.R}" fill="${g.col}" fill-opacity=".14" stroke="${g.col}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    const lab = !g.single && g.R > 30 ? `<text x="${g.x}" y="${g.y - g.R - 5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#f1f0ff" stroke="#0a0c1b" stroke-width="4" paint-order="stroke">Nhóm ${n} · ${(g.o.share * 100).toFixed(1)}%</text>` : '';
+    return `<g class="grp" data-op="${g.o ? g.o.rank : ''}">${ring}${lab}` + g.B.map(b => {
+      const i = idx++, k = classify(b.h), c = g.single ? KIND[k][0] : g.col; rows.push({ i, h: b.h, c, grp: n ? 'N' + n : '' });
+      const x = g.x + b.x, y = g.y + b.y, t = b.r > 18 ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(13, b.r * .4)}" fill="${['#5d6396', '#3b4dff', '#7d8bff', '#e8452c', '#c46bff'].includes(c) ? '#fff' : '#0f1130'}" pointer-events="none">${pct(b.h).toFixed(1)}%</text>` : '';
+      return `<g data-i="${i}" class="b" style="${R._bub ? 'animation:none' : `animation-delay:${Math.min(i * .025, 1).toFixed(2)}s`}"><circle cx="${x}" cy="${y}" r="${b.r}" fill="${c}" stroke="#0a0c1b" stroke-width="1.5"><title>${esc(b.h.addr)} · ${pct(b.h).toFixed(2)}%${b.h.label ? ' · ' + esc(b.h.label) : ''}</title></circle>${t}</g>`;
+    }).join('') + '</g>';
+  }).join('');
+  rows.sort((a, b) => pct(b.h) - pct(a.h));
+  const mx = Math.max(...rows.map(r => pct(r.h)), .01);
+  hl.innerHTML = rows.map((r, n) => `<div data-i="${r.i}"><span class="mute">${n + 1}</span><span title="${esc(r.h.addr)}">${esc(r.h.label || short(r.h.addr))}${r.grp ? ` <b style="color:${r.c}">${r.grp}</b>` : ''}<em style="width:${Math.max(2, pct(r.h) / mx * 100)}%;background:${r.c}"></em></span><b style="text-align:right">${pct(r.h).toFixed(2)}%</b></div>`).join('');
+  const on = i => { hl.querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.i == i)); svg.querySelectorAll('g.b').forEach(g => g.style.opacity = i == null || g.dataset.i == i ? 1 : .3); };
+  const onOp = r => { svg.querySelectorAll('g.grp').forEach(g => g.style.opacity = r == null || g.dataset.op == r ? 1 : .15); $$('.op').forEach(b => b.classList.toggle('on', b.dataset.op == r)); };
+  svg.onmouseover = e => { const g = e.target.closest('g.b'); on(g ? g.dataset.i : null); }; svg.onmouseleave = () => on(null);
+  svg.onclick = e => { const g = e.target.closest('g.b'); if (g) copy(rows.find(r => r.i == g.dataset.i).h.addr); };
+  hl.onmouseover = e => { const d = e.target.closest('div[data-i]'); on(d ? d.dataset.i : null); }; hl.onmouseleave = () => on(null);
+  hl.onclick = e => { const d = e.target.closest('div[data-i]'); if (d) copy(rows.find(r => r.i == d.dataset.i).h.addr); };
+  $$('.op').forEach(b => { b.onclick = () => { const was = b.classList.contains('on'); onOp(was ? null : b.dataset.op); if (!was) svg.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); }; });
+  R._bub = true;
+}
