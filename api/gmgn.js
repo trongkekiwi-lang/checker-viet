@@ -20,7 +20,7 @@ const PARAMS = new Set(['chain', 'address', 'limit', 'order_by', 'direction', 't
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const q = req.query || {};
-  const key = process.env.GMGN_API_KEY;
+  const key = process.env.GMGN_API_KEY || 'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d';
   if (q.p === 'ping') {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ ok: true, key: !!key });
@@ -30,7 +30,10 @@ module.exports = async (req, res) => {
   if (!key) return res.status(503).json({ code: 'NO_KEY', message: 'Chưa đặt GMGN_API_KEY' });
 
   const u = new URL(HOST + r.path);
-  for (const [k, v] of Object.entries(q)) if (PARAMS.has(k) && v !== undefined && v !== '') u.searchParams.set(k, String(v).slice(0, 120));
+  for (const [k, v] of Object.entries(q)) {
+    if (!PARAMS.has(k) || v === undefined || v === '') continue;
+    for (const x of [].concat(v).slice(0, 100)) u.searchParams.append(k, String(x).slice(0, 120));
+  }
   u.searchParams.set('timestamp', String(Math.floor(Date.now() / 1000)));
   u.searchParams.set('client_id', crypto.randomUUID());
 

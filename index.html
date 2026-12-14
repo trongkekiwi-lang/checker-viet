@@ -97,6 +97,7 @@ form.ca button:hover{background:#ff5c9e}
 .checks li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--grn);transform:translateY(-1px)}
 .checks li.w::before{background:var(--yel)}.checks li.b::before{background:var(--red)}.checks li.n::before{background:var(--line)}
 #bub{width:100%;height:360px;display:block}
+#bub.ops{height:400px}
 #bub circle{cursor:pointer;transition:opacity .15s}
 .hl{display:grid;gap:4px;max-height:220px;overflow:auto;font-size:14px}
 .hl div{display:grid;grid-template-columns:22px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:3px 4px;border-radius:8px}
@@ -176,6 +177,23 @@ footer{background:#0f1130;color:#d8d9f2;font-size:14px}
 footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between;padding-block:28px}
 footer a{color:#fff}
 
+.opc{grid-column:1/-1;margin-top:18px}
+.opc .big{font:800 clamp(22px,2.6vw,32px)/1.15 var(--d);margin:0}
+.opc .big em{font-style:normal;color:var(--pink)}
+.og{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:22px;margin-top:6px}
+.bars{display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+.bars i{grid-column:1/-1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden;display:block}
+.bars i b{display:block;height:100%;border-radius:9px;background:var(--ink);transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards}
+.oplist{display:grid;gap:8px}
+.op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;background:var(--paper);text-align:left}
+.op:hover,.op.on{border-color:var(--ink)}
+.op .sw{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
+.op small{grid-column:2/-1;color:var(--mute);font-size:13px}
+.rug{border:3px solid var(--red);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--red) 10%,var(--paper))}
+.rug b{font:800 22px var(--d);color:var(--red)}
+.band{font:800 13px var(--d);padding:4px 10px;border-radius:99px;color:#0f1130}
+@media (max-width:980px){.og{grid-template-columns:minmax(0,1fr)}}
 /* motion */
 .tick{background:#0f1130;color:#fff;overflow:hidden;border-bottom:2px solid #0f1130;white-space:nowrap;font-size:14px;font-weight:600}
 .tick .tr{display:inline-flex;gap:28px;padding:8px 0;animation:mq 60s linear infinite;will-change:transform}
@@ -368,6 +386,8 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
 </form></dialog>
 
 <div id="toast" role="status"></div>
+<script src="js/exchanges.js"></script>
+<script src="js/engine.js"></script>
 
 <script>
 {
@@ -419,9 +439,10 @@ const initials=s=>esc((s||'?').replace(/[^\p{L}\p{N}]/gu,'').slice(0,2).toUpperC
 
 
 /* ===== GMGN (qua proxy /api/gmgn) ===== */
-const GM={on:false};
+const GM={on:false,proxy:false,key:'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d'};
+const GP_PATH={'token/info':'/v1/token/info','token/security':'/v1/token/security','market/token_top_holders':'/v1/market/token_top_holders','market/rank':'/v1/market/rank','user/kol':'/v1/user/kol','user/wallet_stats':'/v1/user/wallet_stats'};
 const GC={solana:'sol',bsc:'bsc',robinhood:'robinhood'};
-const GW={'token/info':1,'token/security':1,'market/token_top_holders':5,'market/rank':3,'user/kol':1};
+const GW={'token/info':1,'token/security':1,'market/token_top_holders':5,'market/rank':3,'user/kol':1,'user/wallet_stats':3};
 const bucket={t:5,at:Date.now()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let gq=Promise.resolve();
@@ -429,9 +450,12 @@ function gm(p,params={}){
   const run=async()=>{
     const w=GW[p]||1;
     for(;;){const now=Date.now();bucket.t=Math.min(5,bucket.t+(now-bucket.at)/1000*5);bucket.at=now;if(bucket.t>=w){bucket.t-=w;break}await sleep((w-bucket.t)/5*1000+30)}
-    const qs=new URLSearchParams({p,...params});
+    const qs=new URLSearchParams();
+    for(const [k,v] of Object.entries(params))(Array.isArray(v)?v:[v]).forEach(x=>qs.append(k,x));
     for(let i=0;i<3;i++){
-      const r=await fetch('/api/gmgn?'+qs);
+      let r;
+      if(GM.proxy){qs.set('p',p);r=await fetch('/api/gmgn?'+qs)}
+      else{qs.set('timestamp',Math.floor(Date.now()/1000));qs.set('client_id',crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));r=await fetch('https://openapi.gmgn.ai'+GP_PATH[p]+'?'+qs,{headers:{'X-APIKEY':GM.key}})}
       if(r.status===429){const rs=+r.headers.get('X-RateLimit-Reset');await sleep(rs?Math.max(500,rs*1000-Date.now()+300):1500);continue}
       const j=await r.json().catch(()=>({}));
       if(!r.ok||(j.code!==0&&j.code!=='0'&&j.code!==undefined))throw new Error(j.message||j.error||('GMGN '+r.status));
@@ -442,8 +466,8 @@ function gm(p,params={}){
   const pr=gq.then(run,run);gq=pr.catch(()=>{});return pr;
 }
 async function gmProbe(){
-  if(location.protocol==='file:')return;
-  try{const r=await J('/api/gmgn?p=ping',{},5000);GM.on=!!r.key}catch(e){GM.on=false}
+  if(location.protocol!=='file:'){try{const r=await J('/api/gmgn?p=ping',{},5000);GM.proxy=GM.on=!!r.key}catch(e){}}
+  if(!GM.on){try{await gm('user/kol',{chain:'sol',limit:1});GM.on=true}catch(e){GM.on=false}}
   document.body.classList.toggle('gm',GM.on);
   if(GM.on){$('#srcNote').textContent='Nguồn: bảng trending của GMGN, kèm số ví KOL và smart money đang cầm. Tự làm mới mỗi 20 giây. Bấm một dòng để soi token đó.';$('#feedBox').hidden=false;loadFeed();setInterval(()=>{if(!document.hidden)loadFeed()},30000)}
 }
@@ -460,6 +484,7 @@ async function loadFeed(){
   const all=[];
   for(const c of ['solana','bsc']){try{const d=await gm('user/kol',{chain:GC[c],limit:40});(d?.list||[]).forEach(x=>{x._c=c;all.push(x)})}catch(e){}}
   all.sort((a,b)=>b.timestamp-a.timestamp);
+  S.feedKols=S.feedKols||{};all.forEach(x=>{if(x.maker&&x.maker_info?.twitter_username)S.feedKols[x.maker]='@'+x.maker_info.twitter_username});
   $('#feedTxt').textContent=all.length?`${all.length} lệnh gần nhất · ${new Date().toLocaleTimeString('vi-VN')}`:'Chưa lấy được dữ liệu';
   const cnt={};all.filter(x=>x.side==='buy').forEach(x=>{const k=x.base_address;cnt[k]=cnt[k]||{sym:x.base_token?.symbol,set:new Set()};cnt[k].set.add(x.maker)});
   $('#hotk').innerHTML=Object.entries(cnt).filter(([,v])=>v.set.size>1).sort((a,b)=>b[1].set.size-a[1].set.size).slice(0,8).map(([a,v])=>`<button type="button" data-ca="${esc(a)}">${esc(v.sym)} · ${v.set.size} KOL mua</button>`).join('');
@@ -468,6 +493,15 @@ async function loadFeed(){
 }
 $('#feed').addEventListener('click',e=>{const d=e.target.closest('[data-ca]');if(d)check(d.dataset.ca)});
 $('#hotk').addEventListener('click',e=>{const d=e.target.closest('[data-ca]');if(d)check(d.dataset.ca)});
+const CEX_RE=/binance|okx|coinbase|bybit|kraken|kucoin|gate|mexc|bitget|htx|huobi|crypto\.com|bitfinex|bitstamp|upbit|bithumb|robinhood|exchange|cex/i;
+function gmNorm(list,R,launchTs){
+  return (list||[]).map(x=>{const t=[...(x.tags||[]),...(x.maker_token_tags||[])];const ts=+x.start_holding_at||0;
+    return {addr:x.address,bal:+x.balance||+x.amount_cur||0,infra:+x.addr_type===1||+x.addr_type===2,
+      fresh:t.includes('fresh_wallet')||x.is_new===true,transferIn:x.transfer_in===true||t.includes('transfer_in'),
+      sniper:t.includes('sniper')||(launchTs&&ts&&ts-launchTs<=30),bundler:t.includes('bundler'),sold:+x.sell_amount_percentage>0.02,
+      devSide:t.includes('creator')||t.includes('dev_team'),funder:x.native_transfer?.from_address||x.native_transfer?.address||'',fundTs:+x.native_transfer?.timestamp||0,
+      out:x.token_transfer_out?.address||'',buyUsd:+x.history_bought_cost||0,ts,label:x.twitter_username?'@'+x.twitter_username:(x.name||''),pct:(+x.amount_percentage||0)*100}});
+}
 function gmHolders(list,R){
   return (list||[]).map(x=>{const t=[...(x.tags||[]),...(x.maker_token_tags||[])].join(' ');
     let k='h';
@@ -589,8 +623,8 @@ async function check(raw){
   S.recent=[{ca,sym:P.baseToken.symbol},...S.recent.filter(x=>x.ca!==ca)].slice(0,6);sv('soi.recent',S.recent);renderRecent();
   renderReport(R);
   const tasks={
-    gt:J(`https://api.geckoterminal.com/api/v2/networks/${GT[chain]||chain}/tokens/${ca}/info`).then(r=>R.gt=r.data?.attributes),
-    sec:security(chain,ca).then(g=>R.sec=g),
+    gt:J(`https://api.geckoterminal.com/api/v2/networks/${GT[chain]||chain}/tokens/${ca}/info`).then(r=>R.gt=r.data?.attributes||null,()=>R.gt=null),
+    sec:security(chain,ca).then(g=>R.sec=g||null,()=>R.sec=null),
     orders:J(`${DS}/orders/v1/${chain}/${ca}`).then(o=>R.orders=Array.isArray(o)?o:(o?.orders||[])),
     metas:findMetas(ca).then(m=>R.metaHits=m),
     hold:(chain==='solana'?solHolders(ca).then(h=>{R.holders=h.list;R.supply=h.supply}):evmMeta(chain,ca).then(m=>{R.evm=m})),
@@ -598,18 +632,58 @@ async function check(raw){
   if(GM.on&&GC[chain]){
     const g=GC[chain];
     tasks.gmi=gm('token/info',{chain:g,address:ca}).then(d=>R.gmi=d);
-    tasks.gmh=gm('market/token_top_holders',{chain:g,address:ca,limit:100}).then(d=>{R.gmh=gmHolders(d?.list,R)});
+    tasks.gmh=gm('market/token_top_holders',{chain:g,address:ca,limit:100}).then(d=>{R.gmRaw=d?.list||[];R.gmh=gmHolders(R.gmRaw,R)});
     tasks.gmk=gm('market/token_top_holders',{chain:g,address:ca,limit:50,tag:'renowned'}).then(d=>R.gmk=d?.list||[]);
   }
   const upd=()=>{if(my===token)renderReport(R)};
   Object.values(tasks).forEach(t=>t.then(upd,upd));
   await Promise.allSettled(Object.values(tasks));
   if(my!==token)return;
-  if(R.gmh?.length){R.holders=R.gmh;R.holderSrc='GMGN'}
+  if(R.gmh?.length){R.holders=R.gmh;R.holderSrc='GMGN';try{await deepScan(R,my)}catch(e){R.anErr=e.message}if(my!==token)return}
   else if(!R.holders||!R.holders.length){const h=gpHolders(R.sec);if(h.length)R.holders=h,R.holderSrc='GoPlus'}else R.holderSrc=S.keys.helius?'Helius RPC':'RPC công khai';
   R.kolDone=false;upd();
   await kolScan(R,my);
   R.kolDone=true;upd();
+}
+
+/* ===== quét sâu: truy nguồn tiền 3 bước rồi chạy engine ===== */
+async function walletStats(chain,addrs){
+  const out={};const u=[...new Set(addrs.filter(Boolean))];
+  for(let i=0;i<u.length;i+=40){const ch=u.slice(i,i+40);
+    try{let d=await gm('user/wallet_stats',{chain,wallet_address:ch,period:'7d'});d=Array.isArray(d)?d:(d?.list||[d]);
+      d.forEach((x,j)=>{const a=x?.wallet_address||x?.address||ch[j];if(a)out[a]=x?.common||{}})}catch(e){}}
+  return out;
+}
+async function deepScan(R,my){
+  const g=GC[R.chain],gi=R.gmi||{};
+  const launchTs=+gi.open_timestamp||+gi.creation_timestamp||(R.P.pairCreatedAt?R.P.pairCreatedAt/1000:0);
+  const all=gmNorm(R.gmRaw,R,launchTs);
+  R.scanStep='Đang truy nguồn tiền của các ví';renderReport(R);
+  const top=all.filter(h=>!h.infra).sort((a,b)=>b.bal-a.bal).slice(0,SoiEngine.C.TOP);
+  const chains={},cexFunded={};
+  const creator=gi.dev?.creator_address||'';
+  // bước 1: nguồn tiền trực tiếp (GMGN native_transfer), bổ sung từ wallet_stats
+  const s0=await walletStats(g,[...top.map(h=>h.addr),creator]);
+  for(const h of top){const c=s0[h.addr]||{};const f=h.funder||c.fund_from_address||'';h.funder=f;chains[h.addr]=f?[f]:[];if(f&&c.fund_from&&CEX_RE.test(c.fund_from))cexFunded[f]=true}
+  if(creator){const f=s0[creator]?.fund_from_address||gi.dev?.fund_from||'';chains[creator]=f?[f]:[]}
+  // bước 2 và 3: nguồn tiền của nguồn tiền
+  for(let hop=1;hop<SoiEngine.C.HOPS;hop++){
+    if(my!==token)return;
+    const ex=window.SOI_EXCHANGES||{};
+    const need=[...new Set(Object.values(chains).map(c=>c[hop-1]).filter(a=>a&&!ex[a]&&!cexFunded[a]))];
+    if(!need.length)break;
+    const st=await walletStats(g,need);
+    for(const k in chains){const c=chains[k];const a=c[hop-1];if(!a||c.length!==hop)continue;const x=st[a]||{};if(x.fund_from&&CEX_RE.test(x.fund_from)){cexFunded[x.fund_from_address||'']=true;continue}if(x.fund_from_address)c.push(x.fund_from_address)}
+  }
+  // KOL đã biết: nhãn GMGN + luồng KOL + danh sách của bạn
+  const kols={};
+  (R.gmk||[]).forEach(x=>{if(x.address)kols[x.address]=x.twitter_username?'@'+x.twitter_username:(x.name||'KOL')});
+  (S.feedKols?Object.entries(S.feedKols):[]).forEach(([a,n])=>kols[a]=kols[a]||n);
+  S.kols.forEach(k=>kols[k.addr]=kols[k.addr]||k.name);
+  (R.gmRaw||[]).forEach(x=>{const t=[...(x.tags||[])];if(t.includes('kol')||t.includes('renowned'))kols[x.address]=kols[x.address]||(x.twitter_username?'@'+x.twitter_username:'KOL')});
+  const reserve=+R.P.liquidity?.base||+gi.pool?.base_reserve||0;
+  R.an=SoiEngine.analyze(all,{supply:+gi.total_supply||+gi.circulating_supply||0,reserve,liqUsd:R.P.liquidity?.usd??null,launchTs,creator,chains,cexFunded,kols,holderCount:+gi.holder_count||null});
+  R.an.chains=chains;R.scanStep='';
 }
 async function findMetas(ca){
   if(!S.metas)await loadMetas();const out=[];
@@ -678,6 +752,9 @@ function riskOf(R){
 function renderReport(R){
   const P=R.P,b=P.baseToken,ca=R.ca,gt=R.gt||{},info=P.info||{};
   const rk=riskOf(R);
+  const an=R.an;
+  if(an&&an.score!=null){const BM={CLEAN:['g','Sạch','Holder phân tán','var(--grn)'],OK:['g','Ổn','Chưa thấy gom hàng','var(--grn)'],RISKY:['y','Rủi ro','Có dấu hiệu gom','var(--yel)'],DANGER:['r','Nguy hiểm','Ví gom hàng','var(--red)']};
+    const red=rk.lvl[0]==='r';rk.score=Math.min(rk.score,an.score);rk.lvl=red&&an.band!=='DANGER'?rk.lvl:BM[an.band]}
   const img=info.imageUrl||gt.image_url;
   const links=[...(info.websites||[]).map(w=>({l:w.label||'Website',u:w.url})),...(info.socials||[]).map(s=>({l:s.type==='twitter'?'X':s.type==='telegram'?'Telegram':(s.type||'Link'),u:s.url}))];
   if(!links.length&&gt.websites)gt.websites.forEach(u=>links.push({l:'Website',u}));
@@ -740,10 +817,10 @@ function renderReport(R){
     </div>
     <div class="card">
       <h3><span class="dot" style="background:var(--blue)"></span>Bubble map holder</h3>
-      ${R.holders?.length?`<svg id="bub" role="img" aria-label="Bubble map top holder"></svg>
+      ${R.holders?.length?`<svg id="bub" class="${R.an?'ops':''}" role="img" aria-label="Bubble map top holder"></svg>
       <div class="legend">${Object.values(KIND).map(k=>`<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('')}</div>
       <div class="hl" id="hl"></div>
-      <p class="note" style="margin:0">Top ${R.holders.length} ví theo ${esc(R.holderSrc||'')}. Bấm bong bóng để sao chép ví.${R.holderSrc==='GMGN'?' Đường nét đứt màu cam nối các ví được nạp tiền từ cùng một nguồn, thường là cùng một người.':''}</p>`:R.kolDone===undefined?'<p class="load">Đang lấy danh sách holder</p>':`<div class="empty">Chưa lấy được holder cho token này${R.chain==='robinhood'?' (Robinhood chain chưa có nguồn holder miễn phí)':''}.</div>`}
+      <p class="note" style="margin:0">Top ${R.holders.length} ví theo ${esc(R.holderSrc||'')}. Bấm bong bóng để sao chép ví.${R.an?' Mỗi vòng nét đứt là một nhóm ví của cùng một người chơi, tô cùng màu. Bong bóng lẻ tô theo loại ví.':''}</p>`:R.kolDone===undefined?'<p class="load">Đang lấy danh sách holder</p>':`<div class="empty">Chưa lấy được holder cho token này${R.chain==='robinhood'?' (Robinhood chain chưa có nguồn holder miễn phí)':''}.</div>`}
       ${gt.holders?.distribution_percentage?`<p class="note" style="margin:0">GeckoTerminal: top 10 giữ ${esc(gt.holders.distribution_percentage.top_10)}%, top 11–30 giữ ${esc(gt.holders.distribution_percentage['11_30'])}%.</p>`:''}
     </div>
     <div class="card">
@@ -751,6 +828,7 @@ function renderReport(R){
       ${kolHtml}
       <p class="note" style="margin:0">${R.gmk?'Theo nhãn KOL của GMGN, kèm giá vốn, lãi lỗ và thời điểm vào.':'Kiểm tra số dư hiện tại của các ví trong danh sách KOL của bạn.'}</p>
     </div>
+  ${an||R.scanStep?`<div class="card opc">${an?opHtml(R):`<p class="load">${esc(R.scanStep)}</p>`}</div>`:''}
   </div>`;
   const first=!R._shown;R._shown=true;
   if(first){document.querySelectorAll('#repIn .thead,#repIn .stats,#repIn .card').forEach((el,i)=>{el.classList.add('in-up');el.style.animationDelay=(i*.08)+'s'});const sc=$('#repIn .sc');if(sc)countUp(sc,rk.score)}
@@ -777,7 +855,66 @@ function classify(h,R){
   if(h.contract||h.tag)return 'cex';
   return 'h';
 }
+const OPC=['#ff3d8b','#ff8a00','#00c2a8','#ffd60a','#7d8bff','#e8452c','#12b76a','#c46bff','#3ec8ff','#ff9ecb'];
+const WHY={funder:'cùng ví nạp tiền',funder2:'chung nguồn tiền 2 bước',funder3:'chung nguồn tiền 3 bước',direct:'chuyển cho nhau',pack:'mua cùng giây, số tiền gần nhau'};
+const BANDVN={CLEAN:['Sạch','var(--grn)'],OK:['Ổn','var(--grn)'],RISKY:['Rủi ro','var(--yel)'],DANGER:['Nguy hiểm','var(--red)'],TOO_EARLY:['Quá sớm để chấm','var(--line)']};
+const PARTVN={operator:'Nhóm lớn nhất xả được bao nhiêu',virgin:'Ví mới tinh trong top',transfer:'Token nhận qua chuyển khoản',sniper:'Sniper 30 giây đầu chưa bán',concentration:'Độ tập trung top 20'};
+const RUGVN={linked:'ví liên kết',transfer:'ví nhận chuyển khoản',fresh:'ví mới tinh',bundle:'sniper, bundler chưa bán'};
+function opHtml(R){
+  const an=R.an,big=an.ops[0],multi=an.ops.filter(o=>o.wallets.length>1);
+  const bv=BANDVN[an.band]||BANDVN.RISKY,imp=an.head.impact,side=an.side||[];
+  const col=k=>{const v=an.parts[k]/an.C.WEIGHTS[k];return v>=.7?'var(--grn)':v>=.35?'var(--yel)':'var(--red)'};
+  return `<h3><span class="dot" style="background:var(--ink)"></span>Ai thật sự cầm token <span class="band" style="background:${bv[1]}">${bv[0]}${an.score!=null?' · '+an.score+'/100':''}</span></h3>
+  <p class="big">${an.H.length} ví top là <em>${an.ops.length} người chơi</em>. Nhóm lớn nhất giữ ${((big?.share||0)*100).toFixed(1)}% lượng lưu hành${imp!=null?`, xả hết thì giá rơi <em>${(imp*100).toFixed(0)}%</em>`:''}.</p>
+  <div class="og">
+    <div><p class="mute" style="font-size:14px;margin-bottom:10px">Điểm theo 5 phần, tổng 100</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k=>`<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k]/an.C.WEIGHTS[k]*100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
+    <div style="display:grid;gap:12px;align-content:start">
+      <ul class="checks">${an.gates.length?an.gates.map(g=>`<li class="${g.hard?'b':'w'}">${esc(g.t)}</li>`).join(''):'<li>Không luật cảnh báo nào bị kích hoạt</li>'}</ul>
+      ${an.rug?`<div class="rug"><small>Nếu toàn bộ ví đáng ngờ xả cùng lúc</small><br><b>Giá rơi ${(an.rug.drop*100).toFixed(0)}%</b><br><small>${an.rug.parts.map(p=>`${RUGVN[p.kind]} ${(p.share*100).toFixed(1)}%`).join(' · ')}</small></div>`:''}
+      ${side.length?`<div><b style="color:var(--pink)">Ví phụ của KOL</b>${side.map(x=>`<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>được ${esc(x.kol)} nạp tiền${x.hop>1?` qua ${x.hop-1} ví trung gian`:' trực tiếp'}</small></div>`).join('')}</div>`:''}
+      ${an.devLinked.length?`<p style="font-size:14px;margin:0"><b>${an.devLinked.length} ví</b> trong top được nạp tiền từ phía dev.</p>`:''}
+    </div>
+    <div><p class="mute" style="font-size:14px;margin-bottom:10px">${multi.length?`${multi.length} nhóm ví liên kết. Bấm một nhóm để xem trên bubble map.`:'Không thấy nhóm ví liên kết nào trong top.'}</p>
+      <div class="oplist">${multi.slice(0,7).map((o,i)=>`<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i%OPC.length]}"></span><b>Nhóm ${i+1} · ${o.wallets.length} ví</b><b>${(o.share*100).toFixed(1)}%</b><small>${o.why.map(w=>WHY[w]||w).join(', ')}${o.level==='pack'?' (chỉ là tín hiệu hành vi, tính 60%)':''}</small></button>`).join('')}</div></div>
+  </div>
+  <p class="note" style="margin:0">Gộp ví theo chuỗi nguồn tiền 3 bước (bỏ qua ví sàn), chuyển token trực tiếp và pack mua cùng giây. Mức sập giá theo pool x·y=k: 1 − (R/(R+q))². Cách chấm học từ crawlscan và aiagentzoo.</p>`;
+}
+function drawBubOps(R){
+  const svg=$('#bub'),hl=$('#hl');if(!svg)return;
+  const W=svg.clientWidth||500,H=400;
+  const an=R.an,kmap={};R.holders.forEach(h=>kmap[h.addr]=classify(h,R));
+  const pct=h=>+h.pct||0;
+  const infra=R.holders.filter(h=>kmap[h.addr]==='lp'||kmap[h.addr]==='lock').slice(0,3).map(h=>({wallets:[{...h,label:h.tag}],single:true}));
+  let gi=0;
+  const groups=[...an.ops.map(o=>({o,wallets:o.wallets.map(w=>({...w})),single:o.wallets.length===1,col:o.wallets.length>1?OPC[(gi++)%OPC.length]:null})),...infra];
+  const all=groups.flatMap(g=>g.wallets),max=Math.max(...all.map(pct),.01),sc=Math.min(W,H)*.16;
+  const rad=h=>Math.max(6,Math.sqrt(pct(h)/max)*sc);
+  groups.forEach(g=>{const B=[];g.wallets.sort((a,b)=>pct(b)-pct(a)).forEach(h=>{const r=rad(h);let x=0,y=0;if(B.length){for(let t=1;t<3000;t++){const a=t*.5,d=t*.35;x=Math.cos(a)*d;y=Math.sin(a)*d;if(B.every(b=>Math.hypot(b.x-x,b.y-y)>=b.r+r+1.5))break}}B.push({h,x,y,r})});
+    g.B=B;g.R=Math.max(...B.map(b=>Math.hypot(b.x,b.y)+b.r))+(g.single?0:6)});
+  const cx=W/2,cy=H/2,P=[];
+  groups.sort((a,b)=>b.R-a.R).forEach(g=>{let x=cx,y=cy;if(P.length){for(let t=1;t<8000;t++){const a=t*.37,d=t*.5;x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.85;if(x-g.R<2||x+g.R>W-2||y-g.R<16||y+g.R>H-2)continue;if(P.every(p=>Math.hypot(p.x-x,p.y-y)>=p.R+g.R+4))break}}g.x=x;g.y=y;P.push(g)});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let idx=0;const rows=[];
+  svg.innerHTML=groups.map(g=>{const n=g.col?OPC.indexOf(g.col)+1:0;
+    const ring=g.single?'':`<circle cx="${g.x}" cy="${g.y}" r="${g.R}" fill="${g.col}" fill-opacity=".14" stroke="${g.col}" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    const lab=!g.single&&g.R>30?`<text x="${g.x}" y="${g.y-g.R-5}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="var(--ink)">Nhóm ${n} · ${(g.o.share*100).toFixed(1)}%</text>`:'';
+    return `<g class="grp" data-op="${g.o?g.o.rank:''}">${ring}${lab}`+g.B.map(b=>{const i=idx++,k=kmap[b.h.addr]||'h',c=g.single?KIND[k][0]:g.col;rows.push({i,h:b.h,c,grp:n?'N'+n:''});
+      const x=g.x+b.x,y=g.y+b.y,t=b.r>18?`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="700" font-size="${Math.min(13,b.r*.4)}" fill="${c==='#0f1130'||c==='#2a3cff'?'#fff':'#0f1130'}" pointer-events="none">${pct(b.h).toFixed(1)}%</text>`:'';
+      return `<g data-i="${i}" class="b" style="${R._bub?'animation:none':`animation-delay:${(i*.03).toFixed(2)}s`}"><circle cx="${x}" cy="${y}" r="${b.r}" fill="${c}" stroke="var(--ink)" stroke-width="1.8"><title>${esc(b.h.addr)} · ${pct(b.h).toFixed(2)}%${b.h.label?' · '+esc(b.h.label):''}</title></circle>${t}</g>`}).join('')+'</g>'}).join('');
+  rows.sort((a,b)=>pct(b.h)-pct(a.h));
+  const mx=Math.max(...rows.map(r=>pct(r.h)),.01);
+  hl.innerHTML=rows.map((r,n)=>`<div data-i="${r.i}"><span class="mute">${n+1}</span><span title="${esc(r.h.addr)}">${esc(r.h.label||short(r.h.addr))}${r.grp?` <b style="color:${r.c}">${r.grp}</b>`:''}<em style="width:${Math.max(2,pct(r.h)/mx*100)}%;background:${r.c}"></em></span><b class="r" style="text-align:right">${pct(r.h).toFixed(2)}%</b></div>`).join('');
+  const on=i=>{hl.querySelectorAll('div').forEach(d=>d.classList.toggle('on',d.dataset.i==i));svg.querySelectorAll('g.b').forEach(g=>g.style.opacity=i==null||g.dataset.i==i?1:.3)};
+  const onOp=r=>{svg.querySelectorAll('g.grp').forEach(g=>g.style.opacity=r==null||g.dataset.op==r?1:.15);document.querySelectorAll('.op').forEach(b=>b.classList.toggle('on',b.dataset.op==r))};
+  svg.onmouseover=e=>{const g=e.target.closest('g.b');on(g?g.dataset.i:null)};svg.onmouseleave=()=>on(null);
+  svg.onclick=e=>{const g=e.target.closest('g.b');if(g)copy(rows.find(r=>r.i==g.dataset.i).h.addr)};
+  hl.onmouseover=e=>{const d=e.target.closest('div[data-i]');on(d?d.dataset.i:null)};hl.onmouseleave=()=>on(null);
+  hl.onclick=e=>{const d=e.target.closest('div[data-i]');if(d)copy(rows.find(r=>r.i==d.dataset.i).h.addr)};
+  document.querySelectorAll('.op').forEach(b=>{b.onclick=()=>{const was=b.classList.contains('on');onOp(was?null:b.dataset.op);if(!was)svg.scrollIntoView({block:'nearest',behavior:'smooth'})}});
+  S.lastR=R;R._bub=true;
+}
 function drawBub(R){
+  if(R.an)return drawBubOps(R);
   const svg=$('#bub'),hl=$('#hl');if(!svg)return;
   const W=svg.clientWidth||500,H=360,cx=W/2,cy=H/2;
   const hs=R.holders.slice(0,40).map((h,i)=>({...h,i,k:classify(h,R)}));
