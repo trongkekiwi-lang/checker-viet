@@ -4,7 +4,7 @@ const GC = { solana: 'sol', bsc: 'bsc', robinhood: 'robinhood' };          // t�
 const GT_NET = { solana: 'solana', bsc: 'bsc', robinhood: 'robinhood' };
 const GP_CHAIN = { bsc: '56' };                                               // GoPlus EVM
 const DS = 'https://api.dexscreener.com';
-const SKIP_SYM = new Set(['SOL', 'WSOL', 'USDC', 'USDT', 'WBNB', 'BNB', 'ETH', 'WETH', 'BUSD', 'USD1', 'FDUSD']);
+const SKIP_SYM = new Set(['SOL', 'WSOL', 'USDC', 'USDT', 'WBNB', 'BNB', 'ETH', 'WETH', 'BUSD', 'USD1', 'FDUSD', 'WBTC', 'EURC', 'USDS', 'PYUSD', 'CBBTC', 'JITOSOL', 'MSOL', 'BTCB']);
 const KEYS = ld('soi.keys', {});
 
 async function J(url, opt = {}, ms = 15000) {
@@ -21,8 +21,8 @@ const GMGN = {
   key: KEYS.gmgn || 'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d',
   host: 'https://openapi.gmgn.ai',
   // trọng số rate limit theo tài liệu GMGN; gói Free: 5 điểm/giây, tối đa 5
-  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 3, '/v1/user/created_tokens': 2 },
-  rate: 2, cap: 5.4, tokens: 0, at: Date.now(),     // chậm hơn mức 5/giây và đồng bộ theo X-RateLimit-Remaining để không bị phạt 30 giây
+  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2 },
+  rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // chậm hơn mức 5/giây và đồng bộ theo X-RateLimit-Remaining để không bị phạt 30 giây
   q: [], busy: false, ok: null, banUntil: 0,
 };
 const gmBanned = () => Date.now() < GMGN.banUntil;

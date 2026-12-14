@@ -1,0 +1,111 @@
+/* soi. top — bảng top KOL đánh tốt và luồng smart money.
+ * Ý tưởng lấy từ solana-alpha-tracker (MIT): danh sách KOL có nguồn, xếp hạng theo PnL, "lệnh lớn bất thường" so với quy mô vào lệnh trung bình của ví. */
+const TOP = { stats: ld('soi.topStats', {}), sort: 'score', busy: false, sm: [], smSide: 'all' };
+const TOP_TTL = 36e5;
+
+function topCandidates() {
+  const m = new Map();
+  (window.SOI_VERIFIED || []).forEach(k => m.set(k.a, { addr: k.a, name: k.n, src: 'verified' }));
+  // KOL hoạt động nhiều nhất trong luồng GMGN
+  const cnt = {};
+  (FEED.list || []).filter(x => x._c === 'solana' && x.maker_info?.twitter_username).forEach(x => { cnt[x.maker] = cnt[x.maker] || { n: 0, name: '@' + x.maker_info.twitter_username, av: x.maker_info.avatar }; cnt[x.maker].n++; });
+  Object.entries(cnt).sort((a, b) => b[1].n - a[1].n).slice(0, 14).forEach(([a, v]) => { const o = m.get(a) || { addr: a, name: v.name, src: 'gmgn' }; o.av = o.av || v.av; m.set(a, o); });
+  return [...m.values()];
+}
+function topScore(s) {
+  const st = s.pnl_stat || {}, n = +st.token_num || 0, pnl = +s.realized_profit || 0, win = +st.winrate || 0, x5 = +st.pnl_gt_5x_num || 0;
+  if (n < 3) return null;                                           // quá ít kèo để đánh giá
+  const conf = Math.min(1, n / 8);                                   // đánh ít kèo thì giảm độ tin
+  const pnlPart = Math.sign(pnl) * Math.min(1, Math.log10(1 + Math.abs(pnl)) / 5.5);  // lãi càng lớn càng nhiều điểm, ~$300K là tối đa
+  return Math.round(Math.max(0, Math.min(100, (50 + pnlPart * 45 + (Math.min(win, 0.75) - 0.4) * 40 + Math.min(x5, 5) * 2) * (0.55 + 0.45 * conf))));
+}
+async function loadTop(force) {
+  if (TOP.busy) return; TOP.busy = true;
+  const cands = topCandidates();
+  const todo = cands.filter(c => force || !TOP.stats[c.addr] || Date.now() - TOP.stats[c.addr].t > TOP_TTL).slice(0, 24);
+  let i = 0; TOP.waits = 0;
+  renderTop(cands, todo.length ? `Đang chấm ${todo.length} KOL…` : '');
+  for (const c of todo) {
+    while (RS.cur && !RS.cur.done) await sleep(2000);             // nhường hết rate limit cho lúc soi CA
+    try {
+      const d = await gm('/v1/user/wallet_stats', { chain: 'sol', wallet_address: c.addr, period: '7d' }, 1);
+      const s = Array.isArray(d) ? d[0] : d;
+      TOP.stats[c.addr] = { t: Date.now(), s: { realized_profit: s?.realized_profit, total_cost: s?.total_cost, pnl_stat: s?.pnl_stat, last_timestamp: s?.last_timestamp, tw: s?.common?.twitter_username, av: s?.common?.avatar, fans: s?.common?.twitter_fans_num } };
+    } catch (e) { if (gmBanned()) { if (++TOP.waits > 2) break; await sleep(GMGN.banUntil - Date.now() + 1500); } }
+    if (++i % 4 === 0) { sv('soi.topStats', TOP.stats); renderTop(cands, `Đang chấm ${i}/${todo.length} KOL…`); }
+  }
+  sv('soi.topStats', TOP.stats); TOP.busy = false; renderTop(cands, '');
+}
+function topRows(cands) {
+  return (cands || topCandidates()).map(c => { const r = TOP.stats[c.addr]; if (!r) return null; const s = r.s, st = s.pnl_stat || {}; const sc = topScore(s); if (sc == null) return null;
+    return { ...c, s, sc, pnl: +s.realized_profit || 0, win: +st.winrate || 0, n: +st.token_num || 0, x5: +st.pnl_gt_5x_num || 0, hold: +st.avg_holding_period || 0, avg: (+s.total_cost || 0) / Math.max(1, +st.token_num || 1), name: s.tw ? '@' + s.tw : c.name, av: s.av || c.av };
+  }).filter(Boolean);
+}
+const holdTxt = sec => !sec ? '–' : sec < 3600 ? Math.round(sec / 60) + ' phút' : sec < 86400 ? (sec / 3600).toFixed(1) + ' giờ' : (sec / 86400).toFixed(1) + ' ngày';
+function renderTop(cands, msg) {
+  const rows = topRows(cands), k = { score: 'sc', pnl: 'pnl', win: 'win', x5: 'x5' }[TOP.sort];
+  rows.sort((a, b) => b[k] - a[k] || b.sc - a.sc);
+  TOP.rank = rows.slice(0, 10).map(r => r.addr);
+  $('#topTxt').textContent = msg || `${rows.length} KOL · chấm lúc ${new Date(Math.max(0, ...rows.map(r => TOP.stats[r.addr].t))).toLocaleTimeString('vi-VN')}`;
+  if (!rows.length) { $('#topBody').innerHTML = `<tr><td colspan="10" class="mute" style="padding:24px 10px"><span class="load">Đang lấy số liệu từng ví từ GMGN</span></td></tr>`; return; }
+  const recent = {};
+  (FEED.list || []).filter(x => x.side === 'buy').forEach(x => { if (!recent[x.maker]) recent[x.maker] = x; });
+  const sc = v => v >= 70 ? 'var(--grn)' : v >= 50 ? 'var(--yel)' : 'var(--red)';
+  $('#topBody').innerHTML = rows.slice(0, 30).map((r, i) => {
+    const last = recent[r.addr], mine = S.kols.some(x => same(x.addr, r.addr));
+    return `<tr><td class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
+      <td><div class="tk">${r.av ? `<img src="${esc(r.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(r.name)}</span>`}<div><b><a href="https://gmgn.ai/sol/address/${esc(r.addr)}" target="_blank" rel="noopener">${esc(r.name)}</a></b><small>${esc(short(r.addr))}${r.src === 'verified' ? ' · <span class="vf" title="Ví có nguồn công khai">✓ có nguồn</span>' : ''}</small></div></div></td>
+      <td class="r"><b class="scb" style="--c:${sc(r.sc)}">${r.sc}</b></td>
+      <td class="r"><b class="${r.pnl >= 0 ? 'up' : 'dn'}">${r.pnl >= 0 ? '+' : ''}${usd(r.pnl)}</b></td>
+      <td class="r"><span class="wr"><i style="width:${(r.win * 100).toFixed(0)}%"></i></span> ${(r.win * 100).toFixed(0)}%</td>
+      <td class="r hide-s">${r.n}</td><td class="r hide-s">${r.x5 ? `<b style="color:var(--pink)">${r.x5}</b>` : '0'}</td><td class="r hide-s">${holdTxt(r.hold)}</td>
+      <td class="hide-s">${last ? `<button type="button" class="tag hot" data-ca="${esc(last.base_address)}" style="border:0;cursor:pointer">${esc(last.base_token?.symbol || short(last.base_address))} · ${age(last.timestamp * 1000)}</button>` : '<span class="mute">–</span>'}</td>
+      <td class="r">${mine ? '<span class="mute small">Đã theo dõi</span>' : `<button type="button" class="btn" data-follow="${esc(r.addr)}" data-name="${esc(r.name)}">+ Theo dõi</button>`}</td></tr>`;
+  }).join('');
+}
+$('#topBody').addEventListener('click', e => {
+  const f = e.target.closest('[data-follow]');
+  if (f) { if (addK(f.dataset.name, f.dataset.follow, f.dataset.name.startsWith('@') ? f.dataset.name : '')) { sv('soi.kols', S.kols); renderKols(); renderTop(); toast('Đã thêm vào ví của tôi'); } return; }
+  const a = e.target.closest('button[data-ca]'); if (a) check(a.dataset.ca);
+});
+$('#topSort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TOP.sort = b.dataset.v; setSeg('#topSort', TOP.sort); renderTop(); });
+
+/* ---------- smart money ---------- */
+function typicalSize(addr) { const r = TOP.stats[addr]?.s; if (!r) return 0; return (+r.total_cost || 0) / Math.max(1, +r.pnl_stat?.token_num || 1); }
+async function loadSmart() {
+  const all = [];
+  for (const c of ['solana', 'bsc']) { try { const d = await gm('/v1/user/smartmoney', { chain: GC[c], limit: 50 }, 1); (d?.list || []).forEach(x => { x._c = c; all.push(x); }); } catch (e) {} }
+  if (!all.length) { $('#smTxt').textContent = gmBanned() ? 'GMGN đang giới hạn key, thử lại sau 1 phút' : 'Chưa lấy được dữ liệu'; return; }
+  all.sort((a, b) => b.timestamp - a.timestamp);
+  // quy mô lệnh trung bình của từng ví, tính từ chính luồng này (lệnh mua)
+  const avg = {}; all.filter(x => x.side === 'buy').forEach(x => { const a = avg[x.maker] = avg[x.maker] || { s: 0, n: 0 }; a.s += +x.amount_usd || 0; a.n++; });
+  all.forEach(x => { const t = typicalSize(x.maker) || (avg[x.maker]?.n >= 3 ? avg[x.maker].s / avg[x.maker].n : 0); x._mult = t > 20 && x.side === 'buy' ? (+x.amount_usd || 0) / t : 0; });
+  TOP.sm = all;
+  $('#smTxt').textContent = `${all.length} lệnh gần nhất · ${new Date().toLocaleTimeString('vi-VN')}`;
+  renderSmart(); runSmartAlerts(all);
+}
+function renderSmart() {
+  const all = TOP.sm, f = TOP.smSide;
+  const g = {};
+  all.filter(x => x.side === 'buy' && Date.now() / 1000 - x.timestamp < 3600 && !SKIP_SYM.has((x.base_token?.symbol || '').toUpperCase())).forEach(x => { const k = x.base_address; const o = g[k] = g[k] || { sym: x.base_token?.symbol, logo: x.base_token?.logo, set: new Set(), usd: 0, c: x._c }; o.set.add(x.maker); o.usd += +x.amount_usd || 0; });
+  const hot = Object.entries(g).sort((a, b) => b[1].set.size - a[1].set.size || b[1].usd - a[1].usd).slice(0, 10);
+  const mx = Math.max(1, ...hot.map(h => h[1].set.size));
+  $('#smHot').innerHTML = hot.length ? hot.map(([a, v]) => `<button type="button" data-ca="${esc(a)}"><span class="tk">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(v.sym)}</span>`}<b>${esc(v.sym)}</b></span><span class="bar"><i style="width:${(v.set.size / mx * 100).toFixed(0)}%"></i></span><small><b>${v.set.size}</b> ví · ${usd(v.usd)}</small></button>`).join('') : '<p class="mute small">Chưa có token nào được smart money gom trong 1 giờ qua.</p>';
+  const list = all.filter(x => f === 'all' || (f === 'buy' && x.side === 'buy') || (f === 'big' && x._mult >= 3)).slice(0, 60);
+  $('#smFeed').innerHTML = list.map(x => {
+    const tags = (x.maker_info?.tags || []).filter(t => /smart|kol|renowned|sniper/.test(t)).slice(0, 2);
+    const n = x.maker_info?.twitter_username ? '@' + x.maker_info.twitter_username : (x.maker_info?.name || short(x.maker));
+    return `<div class="fi" data-ca="${esc(x.base_address)}"><span class="sd ${x.side === 'buy' ? 'b' : 's'}">${x.side === 'buy' ? 'MUA' : 'BÁN'}</span><div><b>${esc(n)}</b> <small>${x.side === 'buy' ? 'vào' : 'ra'} <b>${esc(x.base_token?.symbol || short(x.base_address))}</b> · ${esc(CH[x._c])}${tags.length ? ' · ' + tags.map(esc).join(', ') : ''}</small>${x._mult >= 3 ? `<span class="big">Gấp ${x._mult.toFixed(1)}× bình thường</span>` : ''}</div><div style="text-align:right"><b>${usd(x.amount_usd)}</b><br><small>${age(x.timestamp * 1000)} trước</small></div></div>`;
+  }).join('') || '<p class="mute small" style="padding:10px">Không có lệnh nào khớp bộ lọc.</p>';
+}
+$('#smSide').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TOP.smSide = b.dataset.v; setSeg('#smSide', TOP.smSide); renderSmart(); });
+['#smHot', '#smFeed'].forEach(sel => $(sel).addEventListener('click', e => { const d = e.target.closest('[data-ca]'); if (d) check(d.dataset.ca); }));
+
+const SMSEEN = { first: true };
+function runSmartAlerts(all) {
+  if (SMSEEN.first) { SMSEEN.first = false; return; }
+  if (AL.cfg.smart === false) return;
+  const g = {};
+  all.filter(x => x.side === 'buy' && Date.now() / 1000 - x.timestamp < 900).forEach(x => { (g[x.base_address] = g[x.base_address] || { sym: x.base_token?.symbol, set: new Set() }).set.add(x.maker); });
+  for (const [ca, v] of Object.entries(g)) if (v.set.size >= 3) fire('sm:' + ca + ':' + Math.floor(Date.now() / 9e5), `${v.set.size} ví smart money cùng gom ${v.sym}`, 'trong 15 phút qua', ca);
+}

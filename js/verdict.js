@@ -13,8 +13,8 @@
 
     /* 1. hợp đồng */
     if (sol) {
-      const mint = sec.renounced_mint ?? (gp.mintable ? +gp.mintable.status !== 1 : undefined);
-      const frz = sec.renounced_freeze_account ?? (gp.freezable ? +gp.freezable.status !== 1 : undefined);
+      const mint = sec.renounced_mint ?? (R.rpc ? !R.rpc.mintAuth : undefined) ?? (gp.mintable ? +gp.mintable.status !== 1 : undefined);
+      const frz = sec.renounced_freeze_account ?? (R.rpc ? !R.rpc.freezeAuth : undefined) ?? (gp.freezable ? +gp.freezable.status !== 1 : undefined);
       if (mint === false) bad('contract', 'Dev vẫn in thêm token được (chưa bỏ quyền mint)', 70); else if (mint === true) good('contract', 'Đã bỏ quyền mint');
       if (frz === false) bad('contract', 'Dev có quyền đóng băng ví người mua', 70); else if (frz === true) good('contract', 'Không có quyền freeze');
     } else {
@@ -55,7 +55,7 @@
     if (rat > 0.1) bad('holders', `Ví insider chiếm ${p(rat)} volume`, 30);
     if (fresh > 0.3) bad('holders', `${p(fresh)} holder là ví mới tạo`, 18);
     if (sn > 0.15) bad('holders', `Sniper lúc mở bán vẫn cầm ${p(sn)}`, 20);
-    const hc = n(gi.holder_count);
+    const hc = n(gi.holder_count ?? gp.holder_count);
     if (hc >= 1000) good('holders', `${hc.toLocaleString('en')} holder`);
 
     /* 4. dev */
@@ -79,6 +79,7 @@
     if (n(dv.twitter_del_post_token_count) > 0) bad('social', `Dev từng xoá bài quảng bá ${dv.twitter_del_post_token_count} token`, 15);
     if (n(gi.image_dup_count) > 2) bad('social', `Logo bị dùng lại ở ${gi.image_dup_count} token khác`, 15);
     const lk = gi.link || {};
+    if (n(dv.twitter_create_token_count) >= 20 && lk.twitter_username) bad('social', `Tài khoản X @${lk.twitter_username} bị gắn vào ${dv.twitter_create_token_count} token, có thể không phải X chính chủ của dự án`, 18);
     if (!lk.twitter_username && !lk.website && !lk.telegram && !(P.info?.socials || []).length) bad('social', 'Không có X, website hay Telegram', 15);
 
     /* 6. KOL và smart money */
@@ -90,7 +91,7 @@
     const sm = n(gi.wallet_tags_stat?.smart_wallets);
     if (sm >= 3) good('kol', `${sm} ví smart money đang cầm`);
     /* 7. độ phủ dữ liệu: thiếu GMGN thì không cho kết luận xanh */
-    if (R.done && !R.gi) bad('data', 'Thiếu dữ liệu GMGN (dev, KOL, nguồn tiền) nên chưa kết luận chắc được', 26);
+    if (R.done && !R.gi) bad('data', 'GMGN đang giới hạn nên chưa có dữ liệu dev, KOL, nguồn tiền. Trang sẽ tự lấy lại', 26);
     return out;
   }
 

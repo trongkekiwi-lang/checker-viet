@@ -341,3 +341,23 @@ summary{cursor:pointer}
 @media (max-width:700px){.rgrid{grid-template-columns:minmax(0,1fr)}.vring{width:100px;height:100px}.vring .sc{font-size:32px}.vring small{bottom:20px}.vtok>img,.vtok>.ph{width:56px;height:56px}.wli{grid-template-columns:36px minmax(0,1fr) auto auto}.wli .hide-s{display:none}.secnav{top:56px}.flags{margin-left:0}nav .links a[href="#board"]{display:none}}
 .gmwarn{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:12px;background:rgba(255,214,10,.12);border:1px solid var(--yel);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 @media (max-width:700px){.vcard{box-shadow:5px 5px 0 color-mix(in srgb,var(--lv) 60%,var(--sh))}.vtok{gap:12px}.vtok>div{flex:1}.vstats{margin-left:-68px;grid-template-columns:repeat(3,minmax(0,1fr))}.vstats b{font-size:14px;white-space:normal}.vstats div{padding:7px 9px}}
+
+/* ===== top KOL ===== */
+.toptb td{vertical-align:middle}
+.toptb .tk a{text-decoration:none}.toptb .tk a:hover{text-decoration:underline}
+.vf{color:var(--grn);font-weight:700}
+.scb{display:inline-grid;place-items:center;min-width:40px;padding:3px 8px;border-radius:10px;font:800 15px var(--d);background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);border:1px solid var(--c)}
+.wr{display:inline-block;width:56px;height:8px;border-radius:9px;background:var(--soft);overflow:hidden;vertical-align:middle}
+.wr i{display:block;height:100%;background:var(--grn)}
+/* ===== smart money ===== */
+.smartband{position:relative;background:linear-gradient(180deg,transparent,rgba(18,183,106,.06))}
+.smgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:18px;margin-top:18px;align-items:start}
+.smhot{display:grid;gap:6px}
+.smhot button{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.smhot button:hover{border-color:var(--grn)}
+.smhot .tk{gap:8px}.smhot .tk img,.smhot .tk .ph2{width:26px;height:26px}
+.smhot .bar{height:8px;border-radius:9px;background:var(--paper);overflow:hidden}.smhot .bar i{display:block;height:100%;background:var(--grn)}
+.smhot small{color:var(--mute);white-space:nowrap}
+.fi .big{display:inline-block;margin-left:6px;font:800 11px var(--d);padding:2px 7px;border-radius:7px;background:var(--yel);color:#0a0c1b}
+@media (max-width:860px){.smgrid{grid-template-columns:minmax(0,1fr)}}
+.smgrid .feed{grid-column:auto}

@@ -43,7 +43,7 @@ async function drawShare(R) {
     wrapText(x, rs.t, 820).slice(0, 2).forEach(l => { x.fillText(l, 100, y); y += 34; }); y += 14;
   });
   // số liệu
-  const mc = P.marketCap || P.fdv, liq = P.liquidity?.usd ?? +gi.liquidity, stats = [['Vốn hoá', usd(mc)], ['Thanh khoản', usd(liq)], ['Holder', gi.holder_count ? num(gi.holder_count, 1) : '–'], ['24h', isFinite(+P.priceChange?.h24) ? (P.priceChange.h24 >= 0 ? '+' : '') + (+P.priceChange.h24).toFixed(0) + '%' : '–']];
+  const mc = P.marketCap || P.fdv, liq = P.liquidity?.usd ?? +gi.liquidity, stats = [['Vốn hoá', usd(mc)], ['Thanh khoản', usd(liq)], ['Holder', contractFacts(R).holders ? Math.round(contractFacts(R).holders).toLocaleString('en') : '–'], ['24h', isFinite(+P.priceChange?.h24) ? (P.priceChange.h24 >= 0 ? '+' : '') + (+P.priceChange.h24).toFixed(0) + '%' : '–']];
   stats.forEach((s, i) => {
     const sx = 64 + i * 240; x.fillStyle = '#12152b'; x.fillRect(sx, 540, 224, 84); x.strokeStyle = '#262a4d'; x.lineWidth = 2; x.strokeRect(sx, 540, 224, 84);
     x.fillStyle = '#9a9cc2'; x.font = `500 18px ${B}`; x.fillText(s[0], sx + 18, 572); x.fillStyle = '#f1f0ff'; x.font = `800 28px ${B}`; x.fillText(s[1], sx + 18, 608);

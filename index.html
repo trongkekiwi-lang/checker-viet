@@ -17,7 +17,9 @@
     <div class="links">
       <a href="#board">Bảng hot</a>
       <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
-      <a href="#kol">KOL</a>
+      <a href="#top">Top KOL</a>
+      <a href="#smart">Smart money</a>
+      <a href="#kol">Ví của tôi</a>
       <button type="button" id="openAl">🔔 Cảnh báo</button>
       <button type="button" id="openSet" aria-label="Cài đặt">⚙</button>
     </div>
@@ -94,6 +96,30 @@
   </div>
 </section>
 
+<section id="top" class="band">
+  <div class="wrap">
+    <div class="bhead"><div><h2>Top KOL đánh tốt</h2><div class="live" style="margin-top:10px"><i></i><span id="topTxt">Đang chấm điểm KOL</span></div></div>
+      <div class="ctrls"><div class="seg" id="topSort" role="group" aria-label="Xếp theo"><button type="button" data-v="score" aria-pressed="true">Điểm</button><button type="button" data-v="pnl" aria-pressed="false">Lãi 7 ngày</button><button type="button" data-v="win" aria-pressed="false">Winrate</button><button type="button" data-v="x5" aria-pressed="false">Kèo x5</button></div></div></div>
+    <div class="scroll"><table class="toptb">
+      <thead><tr><th>#</th><th>KOL</th><th class="r">Điểm</th><th class="r">Lãi 7 ngày</th><th class="r">Winrate</th><th class="r hide-s">Số kèo</th><th class="r hide-s">Kèo x5+</th><th class="r hide-s">Giữ TB</th><th class="hide-s">Vừa vào</th><th></th></tr></thead>
+      <tbody id="topBody"></tbody>
+    </table></div>
+    <p class="note">Ứng viên: 38 ví KOL có nguồn công khai (danh sách của solana-alpha-tracker) và KOL đang giao dịch trên GMGN. Điểm = lãi đã chốt 7 ngày, winrate và số kèo x5, trừ điểm nếu đánh quá ít kèo. Chấm lại mỗi giờ. Bấm một KOL để xem ví trên GMGN, bấm token để soi.</p>
+  </div>
+</section>
+
+<section id="smart" class="band smartband">
+  <div class="wrap">
+    <div class="bhead"><div><h2>Smart money đang làm gì</h2><div class="live" style="margin-top:10px"><i></i><span id="smTxt">Đang tải</span></div></div>
+      <div class="seg" id="smSide" role="group" aria-label="Lọc"><button type="button" data-v="all" aria-pressed="true">Tất cả</button><button type="button" data-v="buy" aria-pressed="false">Chỉ mua</button><button type="button" data-v="big" aria-pressed="false">Lệnh lớn bất thường</button></div></div>
+    <div class="smgrid">
+      <div class="card"><h3><span class="dot" style="background:var(--grn)"></span>Token smart money gom 1 giờ qua</h3><div class="smhot" id="smHot"></div></div>
+      <div class="feed" style="box-shadow:8px 8px 0 var(--grn)"><div class="fl" id="smFeed"></div></div>
+    </div>
+    <p class="note">Ví smart money do GMGN gắn nhãn (smart degen, ví đánh lời đều). “Lệnh lớn bất thường” là lệnh gấp 3 lần quy mô vào lệnh trung bình của ví đó, ý tưởng từ solana-alpha-tracker.</p>
+  </div>
+</section>
+
 <section id="kol" class="kolband band">
   <div class="wrap">
     <div>
@@ -161,6 +187,8 @@
     <label class="ck"><input type="checkbox" id="aWl"> KOL mua token trong watchlist</label>
     <label class="ck"><input type="checkbox" id="aMulti"> 3 KOL trở lên cùng mua một token trong 15 phút</label>
     <label class="ck"><input type="checkbox" id="aMine"> Ví trong danh sách KOL của tôi mua bất kỳ token nào</label>
+    <label class="ck"><input type="checkbox" id="aSmart"> 3 ví smart money trở lên cùng gom một token trong 15 phút</label>
+    <label class="ck"><input type="checkbox" id="aTop"> KOL trong top 10 đánh tốt vừa mua</label>
     <label>Bỏ qua lệnh nhỏ hơn (USD)<input class="in" id="aMin" type="number" min="0" step="10"></label>
   </div>
   <label class="ck"><input type="checkbox" id="aNotify"> Thông báo trên trình duyệt / điện thoại</label>
@@ -192,6 +220,7 @@
 
 <div id="toast" role="status"></div>
 <script src="js/exchanges.js"></script>
+<script src="js/kols-verified.js"></script>
 <script src="js/util.js"></script>
 <script src="js/api.js"></script>
 <script src="js/engine.js"></script>
@@ -199,5 +228,6 @@
 <script src="js/report.js"></script>
 <script src="js/share.js"></script>
 <script src="js/app.js"></script>
+<script src="js/top.js"></script>
 </body>
 </html>
