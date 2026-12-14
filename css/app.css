@@ -361,3 +361,5 @@ summary{cursor:pointer}
 .fi .big{display:inline-block;margin-left:6px;font:800 11px var(--d);padding:2px 7px;border-radius:7px;background:var(--yel);color:#0a0c1b}
 @media (max-width:860px){.smgrid{grid-template-columns:minmax(0,1fr)}}
 .smgrid .feed{grid-column:auto}
+@media (max-width:700px){nav .links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:72vw}nav .links::-webkit-scrollbar{display:none}nav .links a,nav .links button{flex:none;white-space:nowrap}}
+@media (max-width:700px){nav .wrap{flex-wrap:nowrap}}

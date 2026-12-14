@@ -415,6 +415,7 @@ function cardKol(R, V) {
   const mine = (R.hs || []).filter(h => S.kols.some(k => same(k.addr, h.addr)));
   let body;
   if (R.kolH === undefined) body = '<p class="load">Đang hỏi GMGN ví KOL nào đã vào</p>';
+  else if (R.kolH === null) body = gmWait(R, 'danh sách KOL');
   else if (!L.length) body = '<div class="empty">GMGN chưa ghi nhận ví KOL nào giao dịch token này.</div>';
   else {
     const hold = L.filter(x => +x.balance > 0).length;
