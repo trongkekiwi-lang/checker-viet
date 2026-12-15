@@ -236,6 +236,7 @@ function addRecent(R) {
   const sym = tokenMeta(R).sym;
   S.recent = [{ ca: R.ca, sym }, ...S.recent.filter(r => r.ca !== R.ca)].slice(0, 8); sv('soi.recent', S.recent); renderRecent();
 }
+function addRecentW(a) { S.recent = [{ ca: a, sym: '👛 ' + short(a) }, ...S.recent.filter(r => r.ca !== a)].slice(0, 8); sv('soi.recent', S.recent); renderRecent(); }
 function renderRecent() { $('#recent').innerHTML = S.recent.map(r => `<button type="button" class="chip" data-ca="${esc(r.ca)}">${esc(r.sym || short(r.ca))}</button>`).join(''); }
 
 /* ===================== sự kiện ===================== */

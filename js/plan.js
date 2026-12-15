@@ -25,6 +25,7 @@ async function planInit() {
   } catch (e) { PLAN.open = false; }        // không có server (ví dụ mở file) → coi như gói thường
   renderPlanBadge();
   if (RS.cur) renderReport(RS.cur);
+  if (typeof RW !== 'undefined' && RW.cur) renderWallet(RW.cur);
   if (typeof renderTop === 'function') renderTop();
   if (typeof renderSmart === 'function' && TOP.sm.length) renderSmart();
 }
@@ -97,6 +98,7 @@ async function startTrial() {
   } catch (e) { $('#upMsg').textContent = 'Không kết nối được, thử lại sau'; }
 }
 function afterPlanChange() {
+  if (typeof RW !== 'undefined' && RW.cur) renderWallet(RW.cur);
   if (RS.cur) { RS.cur.xn = undefined; loadNarrative(RS.cur, () => { if (RS.cur) renderReport(RS.cur); }); renderReport(RS.cur); }
   if (typeof renderTop === 'function') renderTop();
   if (typeof renderSmart === 'function') renderSmart();

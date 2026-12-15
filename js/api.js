@@ -21,7 +21,7 @@ const GMGN = {
   key: KEYS.gmgn || 'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d',
   host: 'https://openapi.gmgn.ai',
   // trọng số rate limit theo tài liệu GMGN; gói Free: 5 điểm/giây, tối đa 5
-  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/market/token_top_traders': 5 },
+  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/user/wallet_token_balance': 1, '/v1/market/token_top_traders': 5 },
   rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // chậm hơn mức 5/giây và đồng bộ theo X-RateLimit-Remaining để không bị phạt 30 giây
   q: [], busy: false, ok: null, banUntil: 0,
 };

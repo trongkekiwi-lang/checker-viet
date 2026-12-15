@@ -14,7 +14,7 @@ const RS = { cur: null };
 /* ---------- tải dữ liệu ---------- */
 async function check(raw) {
   const ca = (raw || '').trim();
-  if (!isEvm(ca) && !isSol(ca)) { toast('CA không hợp lệ'); return; }
+  if (!isEvm(ca) && !isSol(ca)) { toast('CA hoặc ví không hợp lệ'); return; }
   if (!planGateScan(ca)) return;
   const my = ++scanId;
   $('#caIn').value = ca;
@@ -25,8 +25,13 @@ async function check(raw) {
 
   const R = { ca, my, steps: {} }; RS.cur = R;
   let pairs = [];
+  const kindP = isSol(ca) ? solKind(ca) : null;
   try { pairs = (await dsTokenPairs(ca)).filter(p => same(p.baseToken?.address, ca)); } catch (e) { R.dsErr = e.message; }
   if (my !== scanId) return;
+  // không có pool: có thể là ví chứ không phải token
+  if (!pairs.length && kindP && (await kindP) === 'wallet') { if (my !== scanId) return; addRecentW(ca); return checkWallet(ca, my); }
+  if (my !== scanId) return;
+  RW.cur = null;
   pairs.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
   R.pairs = pairs; R.P = pairs[0] || null;
   R.chain = R.P?.chainId || (isSol(ca) ? 'solana' : 'bsc');
@@ -236,7 +241,7 @@ function normHolders(R) {
       freshTag: t.includes('fresh_wallet'), created: +x.created_at || 0, sol: x.native_balance != null && x.native_balance !== '' ? +x.native_balance / (R.chain === 'solana' ? 1e9 : 1e18) : null,
       fundAmt: +x.native_transfer?.amount || 0, fundTs: +x.native_transfer?.timestamp || 0, tIn: x.token_transfer_in?.address || '',
       buyN: +x.buy_tx_count_cur || 0, sellN: +x.sell_tx_count_cur || 0, soldPct: +x.sell_amount_percentage || 0, profit: x.profit != null ? +x.profit : null,
-      netUsd: +x.netflow_usd || 0, lastTs: +x.last_active_timestamp || 0, rawTags: t, susp: x.is_suspicious === true,
+      netUsd: +x.netflow_usd || 0, avgCost: +x.avg_cost || 0, lastTs: +x.last_active_timestamp || 0, rawTags: t, susp: x.is_suspicious === true,
     };
   });
 }
@@ -369,12 +374,14 @@ function renderReport(R) {
     ${campStrip(R)}
     ${R.done && gmMissing(R) ? `<p class="gmwarn">${R.retrying ? '<span class="load">Đang lấy lại số liệu từ GMGN</span>' : `GMGN đang giới hạn key nên một số phần còn thiếu. ${R.retryAt ? `Trang tự lấy lại sau <b class="cd" data-at="${R.retryAt}">${Math.max(1, Math.ceil((R.retryAt - Date.now()) / 1000))}</b> giây, không cần bấm gì.` : ''}`}</p>` : ''}
   </div>
-  <nav class="secnav scroll">${[['s-dv', 'Ví dev'], ['s-sus', 'Ví nghi của dev'], ['s-hw', 'Từng holder'], ['s-bh', 'Hành vi'], ['s-hd', 'Bubble map'], ['s-ct', 'Hợp đồng'], ['s-mk', 'Giao dịch'], ['s-kl', 'KOL'], ['s-sc', 'Cộng đồng']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+  <nav class="secnav scroll">${[['s-dv', 'Ví dev'], ['s-sus', 'Ví nghi của dev'], ['s-hw', 'Từng holder'], ['s-bh', 'Hành vi'], ['s-ex', 'Thoát hàng'], ['s-ln', 'Launch'], ['s-hd', 'Bubble map'], ['s-ct', 'Hợp đồng'], ['s-mk', 'Giao dịch'], ['s-kl', 'KOL'], ['s-sc', 'Cộng đồng']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
   <div class="rgrid">
     ${cardDev(R, V)}
     ${cardSuspects(R)}
     ${cardWallets(R)}
     ${cardBehavior(R)}
+    ${cardExit(R)}
+    ${cardLaunch(R)}
     ${cardHolders(R)}
     ${cardOps(R)}
     ${cardContract(R, V)}
@@ -386,6 +393,12 @@ function renderReport(R) {
   $('#shareBtn').onclick = () => openShare(R);
   if (!R._shown) { R._shown = true; $$('#repIn .vcard,#repIn .card').forEach((el, i) => { el.classList.add('in-up'); el.style.animationDelay = Math.min(i * .06, .4) + 's'; }); }
   if ($('#bub')) drawBub(R);
+  const ea = $('#exAmt'), M = poolModel(R);
+  if (ea && M) {
+    const upd = v => { R.exAmt = v; $('#exOut').innerHTML = exOut(M, v); $$('#exPre button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); };
+    ea.oninput = () => { const v = +ea.value; if (v > 0) upd(v); };
+    $('#exPre').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { ea.value = b.dataset.v; upd(+b.dataset.v); } };
+  }
   const hf = $('#hwf'); if (hf) hf.onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; R.hwf = b.dataset.c; renderReport(R); };
 }
 const dash = v => v === undefined ? '<span class="load"></span>' : '<span class="mute">Không rõ</span>';
@@ -692,6 +705,80 @@ function cardSocial(R, V, m) {
     ${xBlock(R)}
     <ul class="checks">${checksFor(V, 'social')}</ul>
     <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$' + m.sym)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div></div>`;
+}
+
+/* ---------- giai đoạn launch ---------- */
+function cardLaunch(R) {
+  const gi = R.gi || {}, P = R.P || {};
+  const plat = gi.launchpad_platform || (/pump$/i.test(R.ca) ? 'Pump.fun' : '');
+  const created = +gi.creation_timestamp || (P.pairCreatedAt ? P.pairCreatedAt / 1000 : 0);
+  const mig = +gi.migrated_timestamp || 0;
+  const prog = gi.launchpad_progress != null ? +gi.launchpad_progress : null;
+  const onCurve = plat && (+gi.launchpad_status === 0 || (prog != null && prog < 1 && !mig));
+  let stage, cls;
+  if (!R.gi && !R.P) return '';
+  if (onCurve) { stage = `Đang trên bonding curve ${plat}`; cls = 'w'; }
+  else if (plat && mig) { stage = `Đã lên DEX từ ${plat}`; cls = 'g'; }
+  else if (plat) { stage = `Ra mắt trên ${plat}`; cls = 'g'; }
+  else { stage = 'Không qua launchpad, tạo pool trực tiếp trên DEX'; cls = 'g'; }
+  const pools = (R.pairs || []).filter(p => (p.liquidity?.usd || 0) > 0).slice(0, 5);
+  const pct = prog != null ? Math.max(0, Math.min(1, prog)) : null;
+  return `<div class="card" id="s-ln"><h3><span class="dot" style="background:var(--blue)"></span>Giai đoạn launch</h3>
+    <p class="big">${esc(stage)}</p>
+    ${pct != null && plat ? `<div class="curve"><i style="width:${(pct * 100).toFixed(1)}%"></i><span>${(pct * 100).toFixed(pct < 1 ? 1 : 0)}% bonding curve</span></div>` : ''}
+    <div class="facts">
+      <div><small>Tạo token</small><b>${created ? age(created * 1000) + ' trước' : '–'}</b></div>
+      <div><small>${onCurve ? 'Trạng thái' : 'Lên DEX sau'}</small><b>${onCurve ? 'Chưa lên DEX' : mig && created ? dur(mig - created) : '–'}</b></div>
+      <div><small>Đỉnh vốn hoá</small><b>${gi.ath_price && gi.total_supply ? usd(+gi.ath_price * +gi.total_supply) : '–'}</b></div>
+      <div><small>Số pool</small><b>${(R.pairs || []).length || '–'}</b></div>
+    </div>
+    ${onCurve ? `<p class="small">Token trên bonding curve chỉ bán lại được cho chính curve. ${pct != null && pct < 0.3 ? 'Curve còn rất sớm, đa số token dừng ở giai đoạn này.' : pct != null && pct >= 0.8 ? 'Sắp đầy curve, lúc lên DEX hay có biến động mạnh.' : ''}</p>` : ''}
+    ${pools.length ? `<div class="kl">${pools.map(p => `<div class="kolrow"><b>${esc(p.dexId)}${p.labels?.length ? ` <small class="mute">${esc(p.labels.join(', '))}</small>` : ''}</b><span>${usd(p.liquidity.usd)}</span><small>Vol 24h ${usd(p.volume?.h24)}${p.pairCreatedAt ? ` · pool tạo ${age(p.pairCreatedAt)} trước` : ''}</small></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+/* ---------- máy tính thoát hàng ---------- */
+function poolModel(R) {
+  const gi = R.gi || {};
+  const p = +R.P?.priceUsd || +gi.price?.price || 0;
+  const L = (R.pairs || []).filter(x => (x.liquidity?.usd || 0) > 500).reduce((s, x) => s + x.liquidity.usd, 0) || +gi.liquidity || 0;
+  if (!p || !L) return null;
+  const X = L / 2 / p, Y = L / 2;
+  const sell = q => { const out = Y * q / (X + q); return { out, slip: q * p ? 1 - out / (q * p) : 0, after: p * (X / (X + q)) ** 2 }; };
+  return { p, L, X, Y, sell, supply: +gi.total_supply || +gi.circulating_supply || +R.gp?.total_supply || 0 };
+}
+function cardExit(R) {
+  const M = poolModel(R), fx = R.fx;
+  const head = `<h3><span class="dot" style="background:var(--pink)"></span>Máy tính thoát hàng</h3>`;
+  if (!M) return `<div class="card" id="s-ex">${head}<p class="mute small">Chưa có giá hoặc thanh khoản để tính.</p></div>`;
+  const amt = R.exAmt || 1000;
+  // insider hoà vốn ở vốn hoá nào
+  const rows = [];
+  if (fx && M.supply) {
+    for (const k of ['dev', 'devside', 'bundle', 'sniper', 'fresh']) {
+      const ws = fx.W.filter(o => o.cls === k && o.bal > 0);
+      if (!ws.length) continue;
+      const bal = ws.reduce((s, o) => s + o.bal, 0), withCost = ws.filter(o => o.avgCost > 0), cb = withCost.reduce((s, o) => s + o.bal, 0);
+      const avg = cb ? withCost.reduce((s, o) => s + o.bal * o.avgCost, 0) / cb : 0;
+      const x = M.sell(bal);
+      rows.push({ k, n: ws.length, pct: ws.reduce((s, o) => s + o.pct, 0), avg, be: avg ? avg * M.supply : null, mult: avg ? M.p / avg : null, out: x.out, drop: 1 - x.after / M.p, zero: !avg });
+    }
+  }
+  const row = r => `<tr><td>${clsChip(r.k)} <small class="mute">${r.n} ví · ${pp(r.pct)}</small></td><td class="r">${r.be ? usd(r.be) : r.zero ? '<span class="mute">nhận miễn phí</span>' : '–'}</td><td class="r">${r.mult ? `<b class="${r.mult >= 1 ? 'up' : 'dn'}">x${r.mult >= 100 ? r.mult.toFixed(0) : r.mult.toFixed(1)}</b>` : '–'}</td><td class="r">${usd(r.out)}</td><td class="r"><b class="dn">-${(r.drop * 100).toFixed(0)}%</b></td></tr>`;
+  const camp = rows.filter(r => ['dev', 'devside', 'bundle'].includes(r.k));
+  const tb = rows.length ? `<div class="tscroll"><table class="dtb"><thead><tr><th>Nhóm ví</th><th class="r">Hoà vốn ở vốn hoá</th><th class="r">Đang lãi</th><th class="r">Xả hết thu về</th><th class="r">Giá rơi</th></tr></thead><tbody>${PLAN.isPro() ? rows.map(row).join('') : camp.slice(0, 1).map(row).join('') + (rows.length > 1 ? `<tr class="lockrow">${'<td>…</td>'.repeat(5)}</tr>`.repeat(Math.min(3, rows.length - 1)) : '')}</tbody></table></div>${!PLAN.isPro() && rows.length > 1 ? `<p class="small"><span class="pro">PRO</span> Xem giá hoà vốn và mức xả của bundle, sniper, ví mới. <a href="#" data-upgrade>Mở Premium</a></p>` : ''}` : '';
+  return `<div class="card wide2" id="s-ex">${head}
+    <label class="small">Bạn muốn bán bao nhiêu (USD)
+      <div class="exin"><input class="in" id="exAmt" type="number" min="1" step="50" value="${amt}"><span class="seg sm" id="exPre">${[100, 500, 1000, 5000, 20000].map(v => `<button type="button" data-v="${v}" aria-pressed="${v === amt}">${v >= 1000 ? v / 1000 + 'K' : v}</button>`).join('')}</span></div></label>
+    <div id="exOut">${exOut(M, amt)}</div>
+    <p class="note">Tính theo pool x·y=k với tổng thanh khoản ${usd(M.L)} ở mọi pool. Thực tế có thể khác nếu lệnh đi qua aggregator hoặc pool tập trung.</p>
+    ${tb ? `<h4 class="xh" style="margin-top:6px">Insider hoà vốn ở đâu</h4>${tb}<p class="note">Giá vốn theo GMGN cho từng ví. "Xả hết thu về" và "giá rơi" là nếu cả nhóm bán một lần vào pool hiện tại.</p>` : ''}
+  </div>`;
+}
+function exOut(M, amt) {
+  const q = amt / M.p, x = M.sell(q);
+  const lvl = x.slip >= 0.15 ? 'dn' : x.slip >= 0.05 ? '' : 'up';
+  return `<div class="facts"><div><small>Nhận về</small><b>${usd(x.out)}</b></div><div><small>Trượt giá</small><b class="${lvl}">${(x.slip * 100).toFixed(x.slip < 0.1 ? 2 : 1)}%</b></div><div><small>Giá sau lệnh</small><b>-${((1 - x.after / M.p) * 100).toFixed(x.after / M.p > 0.9 ? 2 : 1)}%</b></div><div><small>Bán tối đa để trượt dưới 5%</small><b>${usd(M.Y * 0.05 / 0.95)}</b></div></div>`;
 }
 
 /* ---------- bubble map ---------- */

@@ -148,7 +148,7 @@
       const ws = ctx.ws[h.addr];
       const age = h.created ? (h.ts || ctx.now / 1000) - h.created : null;
       const o = {
-        addr: h.addr, pct: h.pct, label: h.label, infra: h.infra, exchange: h.exchange,
+        addr: h.addr, pct: h.pct, bal: h.bal, avgCost: h.avgCost || 0, label: h.label, infra: h.infra, exchange: h.exchange,
         sol: h.sol, age, created: h.created, fund: h.funder ? { from: h.funder, name: h.fundName, amt: h.fundAmt, ts: h.fundTs } : null,
         tIn: h.tIn, buyN: h.buyN, sellN: h.sellN, soldPct: h.soldPct, profit: h.profit, netUsd: h.netUsd, buyUsd: h.buyUsd,
         ts: h.ts, lastTs: h.lastTs, tags: h.rawTags || [], susp: h.susp,
