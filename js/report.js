@@ -69,7 +69,7 @@ async function check(raw) {
     draw(); recordKolHits(R);
   }
 }
-const gmMissing = R => !R.gi || !R.sec || (!R.hRaw?.length || R.hFallback) || (R.gi?.dev?.creator_address && !R.dev) || R.kolH == null;
+const gmMissing = R => !R.gi || !R.sec || (!R.hRaw?.length || R.hFallback) || (R.gi?.dev?.creator_address && !R.dev) || R.kolH == null || R.traders === null || R.devAct === null || R.deep === false;
 
 /* phần GMGN: chỉ gọi lại những gì còn thiếu, vẽ lại sau mỗi bước */
 async function gmPart(R, draw) {
@@ -90,7 +90,48 @@ async function gmPart(R, draw) {
   ]);
   if (R.my !== scanId) return;
   runEngine(R); draw();
+  const extra = onchainExtra(R, draw, creator);
   if (!R.hFallback && R.hRaw?.length && !R.traced) { await traceFunders(R, draw); R.traced = true; if (R.my !== scanId) return; runEngine(R); draw(); }
+  await extra;
+  if (R.my !== scanId) return;
+  if (!R.hFallback && R.hRaw?.length && !R.deep) { R.deep = true; await deepWallets(R, draw); }
+}
+/* dữ liệu onchain thêm: dev làm gì với token này, dev bán token cũ nhanh cỡ nào, top trader (wash trade) */
+async function onchainExtra(R, draw, creator) {
+  const g = GC[R.chain], ca = R.ca, my = R.my;
+  const done = () => { if (my !== scanId) return; runEngine(R); draw(); };
+  const jobs = [];
+  if (creator && R.devAct == null) jobs.push(gm('/v1/user/wallet_activity', { chain: g, wallet_address: creator, token_address: ca, limit: 100 }).then(d => { R.devAct = d?.activities || []; }, () => { R.devAct = null; }).then(done));
+  if (creator && R.devSells == null) jobs.push(gm('/v1/user/wallet_activity', { chain: g, wallet_address: creator, type: 'sell', limit: 100 }, 1).then(d => { R.devSells = d?.activities || []; }, () => { R.devSells = null; }).then(done));
+  if (R.traders == null) jobs.push(gm('/v1/market/token_top_traders', { chain: g, address: ca, limit: 100 }).then(d => { R.traders = d?.list || []; }, () => { R.traders = null; }).then(done));
+  // ví chuyển token cho nhiều holder: đọc số dư và loại tài khoản qua RPC (miễn phí) để phân biệt ví sàn
+  if (R.chain === 'solana' && R.hRaw?.length && !R.acct) {
+    const c = {}; R.hRaw.forEach(x => { const a = x.token_transfer_in?.address; if (a) c[a] = (c[a] || 0) + 1; });
+    const ds = [...Object.keys(c).filter(a => c[a] >= 3).slice(0, 10), ...R.hRaw.filter(x => !(+x.addr_type)).slice(0, 40).map(x => x.address)];
+    R.acct = {};
+    if (ds.length) jobs.push(J('https://solana-rpc.publicnode.com', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [ds, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }] }) }, 10000)
+      .then(r => { (r.result?.value || []).forEach((v, i) => { R.acct[ds[i]] = v ? { sol: v.lamports / 1e9, prog: v.owner !== '11111111111111111111111111111111' || v.executable } : { sol: 0 }; }); }, () => {}).then(done));
+  }
+  await Promise.all(jobs);
+}
+/* lịch sử từng ví: wallet_stats 30 ngày cho các holder lớn chưa rõ mặt (mỗi ví tốn 5 điểm rate limit) */
+async function deepWallets(R, draw) {
+  const g = GC[R.chain], my = R.my, fx = R.fx;
+  if (!fx) return;
+  R.ws = R.ws || {};
+  const pick = fx.W.filter(o => !o.infra && o.cls !== 'cex' && o.cls !== 'pool' && !R.ws[o.addr]).sort((a, b) => (b.score >= 1) - (a.score >= 1) || b.pct - a.pct).slice(0, 10);
+  const creator = R.gi?.dev?.creator_address;
+  if (creator && !R.ws[creator]) pick.unshift({ addr: creator });
+  let i = 0;
+  for (const o of pick) {
+    if (my !== scanId) break;
+    if (gmBanned()) { R.deep = false; break; }
+    R.traceStep = `Đang đọc lịch sử ví: ${++i}/${pick.length}`; draw();
+    try { const d = await gm('/v1/user/wallet_stats', { chain: g, wallet_address: o.addr, period: '30d' }, 1); const w = Array.isArray(d) ? d[0] : d; if (w) R.ws[o.addr] = w; } catch (e) {}
+    if (i % 3 === 0 && my === scanId) { runEngine(R); draw(); }
+  }
+  if (my !== scanId) return;
+  R.traceStep = ''; runEngine(R); draw();
 }
 /* quyền mint / freeze đọc thẳng từ chuỗi (giống Solscan) */
 async function solMint(ca) {
@@ -191,6 +232,11 @@ function normHolders(R) {
       funder: x.native_transfer?.from_address || '', fundName: x.native_transfer?.name || '',
       out: x.token_transfer_out?.address || '', buyUsd: +x.history_bought_cost || 0, ts,
       label: x.twitter_username ? '@' + x.twitter_username : (x.name || (x.exchange || '')),
+      // thêm cho phần soi từng ví
+      freshTag: t.includes('fresh_wallet'), created: +x.created_at || 0, sol: x.native_balance != null && x.native_balance !== '' ? +x.native_balance / (R.chain === 'solana' ? 1e9 : 1e18) : null,
+      fundAmt: +x.native_transfer?.amount || 0, fundTs: +x.native_transfer?.timestamp || 0, tIn: x.token_transfer_in?.address || '',
+      buyN: +x.buy_tx_count_cur || 0, sellN: +x.sell_tx_count_cur || 0, soldPct: +x.sell_amount_percentage || 0, profit: x.profit != null ? +x.profit : null,
+      netUsd: +x.netflow_usd || 0, lastTs: +x.last_active_timestamp || 0, rawTags: t, susp: x.is_suspicious === true,
     };
   });
 }
@@ -221,6 +267,11 @@ function runEngine(R) {
     launchTs: R.launchTs, creator: gi.dev?.creator_address || '', chains: R.chains, cexFunded: R.cexFunded, kols: kolMap(R),
     holderCount: +gi.holder_count || null,
   });
+  R.fx = SoiFx.analyze({
+    ca: R.ca, hs: R.hs, an: R.an, creator: gi.dev?.creator_address || '', launchTs: R.launchTs, chains: R.chains, cexFunded: R.cexFunded,
+    kols: kolMap(R), ws: R.ws || {}, acct: R.acct || {}, devToks: R.dev?.tokens, devSells: R.devSells, devAct: R.devAct,
+    traders: R.traders || null, devHoldRate: gi.stat?.creator_hold_rate != null ? +gi.stat.creator_hold_rate : null, vol24: +R.P?.volume?.h24 || null,
+  });
 }
 /* truy nguồn tiền bước 2–3 cho các ví nạp tiền quan trọng nhất (mỗi ví tốn 3 điểm rate limit) */
 async function traceFunders(R, draw) {
@@ -235,7 +286,8 @@ async function traceFunders(R, draw) {
   R.traceStep = `Đang truy nguồn tiền: 0/${hop1.length} ví`; draw();
   let i = 0;
   await Promise.all(hop1.map(f => gm('/v1/user/wallet_stats', { chain: g, wallet_address: f, period: '7d' }).then(d => {
-    const c = (Array.isArray(d) ? d[0] : d)?.common || {};
+    const w = Array.isArray(d) ? d[0] : d, c = w?.common || {};
+    if (w) (R.ws = R.ws || {})[f] = w;
     if (c.fund_from && CEX_RE.test(c.fund_from)) R.cexFunded[c.fund_from_address || f + ':cex'] = true;
     else if (c.fund_from_address) parentOf[f] = c.fund_from_address;
     if (c.twitter_username) (S.feedKols = S.feedKols || {})[f] = S.feedKols[f] || '@' + c.twitter_username;
@@ -314,22 +366,27 @@ function renderReport(R) {
       <a class="btn" href="${esc(P.url || `https://dexscreener.com/${R.chain}/${ca}`)}" target="_blank" rel="noopener">Chart</a>
       <button type="button" class="btn" data-copy="${esc(location.href.split('#')[0] + '#' + ca)}">Copy link</button>
     </div>
+    ${campStrip(R)}
     ${R.done && gmMissing(R) ? `<p class="gmwarn">${R.retrying ? '<span class="load">Đang lấy lại số liệu từ GMGN</span>' : `GMGN đang giới hạn key nên một số phần còn thiếu. ${R.retryAt ? `Trang tự lấy lại sau <b class="cd" data-at="${R.retryAt}">${Math.max(1, Math.ceil((R.retryAt - Date.now()) / 1000))}</b> giây, không cần bấm gì.` : ''}`}</p>` : ''}
   </div>
-  <nav class="secnav scroll">${[['s-mk', 'Giao dịch'], ['s-ct', 'Hợp đồng'], ['s-hd', 'Người cầm'], ['s-dv', 'Dev'], ['s-kl', 'KOL'], ['s-sc', 'Cộng đồng']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+  <nav class="secnav scroll">${[['s-dv', 'Ví dev'], ['s-sus', 'Ví nghi của dev'], ['s-hw', 'Từng holder'], ['s-bh', 'Hành vi'], ['s-hd', 'Bubble map'], ['s-ct', 'Hợp đồng'], ['s-mk', 'Giao dịch'], ['s-kl', 'KOL'], ['s-sc', 'Cộng đồng']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
   <div class="rgrid">
-    ${cardMarket(R, priceNow)}
-    ${cardContract(R, V)}
     ${cardDev(R, V)}
+    ${cardSuspects(R)}
+    ${cardWallets(R)}
+    ${cardBehavior(R)}
     ${cardHolders(R)}
-    ${cardKol(R, V)}
     ${cardOps(R)}
+    ${cardContract(R, V)}
+    ${cardMarket(R, priceNow)}
+    ${cardKol(R, V)}
     ${cardSocial(R, V, m)}
   </div>`;
   $('#wlBtn').onclick = () => { WL.toggle(R); renderReport(R); };
   $('#shareBtn').onclick = () => openShare(R);
   if (!R._shown) { R._shown = true; $$('#repIn .vcard,#repIn .card').forEach((el, i) => { el.classList.add('in-up'); el.style.animationDelay = Math.min(i * .06, .4) + 's'; }); }
   if ($('#bub')) drawBub(R);
+  const hf = $('#hwf'); if (hf) hf.onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; R.hwf = b.dataset.c; renderReport(R); };
 }
 const dash = v => v === undefined ? '<span class="load"></span>' : '<span class="mute">Không rõ</span>';
 const val = (v, unit = '') => v === undefined || v === null || v === '' ? '<span class="mute">Không rõ</span>' : num(+v, 0) + unit;
@@ -401,32 +458,155 @@ function cardOps(R) {
   </div>
   <p class="note">Gộp ví theo chuỗi nguồn tiền tới 3 bước (bỏ qua ví sàn), chuyển token trực tiếp và pack mua cùng giây. Mức sập giá theo pool x·y=k: 1 − (R/(R+q))². Cách chấm học từ crawlscan và aiagentzoo.</p></div>`;
 }
+/* ---------- đọc onchain: dải phe dev, ví dev, ví nghi của dev, từng holder, hành vi ---------- */
+const dur = s => s == null || !isFinite(s) ? '–' : s < 90 ? Math.max(0, Math.round(s)) + ' giây' : s < 5400 ? Math.round(s / 60) + ' phút' : s < 172800 ? Math.round(s / 3600) + ' giờ' : Math.round(s / 86400) + ' ngày';
+const pp = v => v == null || !isFinite(v) ? '–' : (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%';
+const clsChip = c => { const k = SoiFx.CLS[c] || SoiFx.CLS.real; return `<span class="cls" style="--c:${k[1]}">${k[0]}</span>`; };
+const wLink = (R, a) => `<a href="https://gmgn.ai/${GC[R.chain]}/address/${esc(a)}" target="_blank" rel="noopener">${esc(short(a))}</a>`;
+const exName = a => (window.SOI_EXCHANGES || {})[a];
+
+function campStrip(R) {
+  const fx = R.fx;
+  if (!fx) return R.hRaw === undefined || R.gi === undefined ? '<div class="camp"><p class="load">Đang đọc từng ví holder để tìm phe dev</p></div>' : '';
+  const order = ['dev', 'devside', 'bundle', 'sniper', 'fresh', 'bot', 'kol', 'smart', 'real', 'cex', 'pool'];
+  const segs = order.filter(k => (fx.sum[k] || 0) > 0.05).map(k => [k, fx.sum[k]]);
+  const rest = Math.max(0, 100 - fx.covered);
+  const lvl = fx.camp >= 30 ? 'b' : fx.camp >= 15 ? 'w' : 'g';
+  return `<div class="camp lv-${lvl}">
+    <div class="camph"><div><small>Phe dev đang giữ</small><b>${pp(fx.camp)}</b><span>cung token</span></div>
+      <p>${(p => p.length ? 'Gồm ' + p.join(', ') + '. ' : 'Không thấy ví dev, ví nghi của dev hay bundle nào đáng kể trong top 100. ')([fx.campParts.dev > 0.005 && `ví dev ${pp(fx.campParts.dev)}`, fx.suspects.length && `${fx.suspects.length} ví nghi của dev ${pp(fx.campParts.devside)}`, fx.cnt.bundle && `${fx.cnt.bundle} ví bundle ${pp(fx.campParts.bundle)}`].filter(Boolean))}Holder thật (cá nhân, KOL, smart money) giữ <b>${pp(fx.real)}</b>${(fx.sum.sniper || 0) > 0.05 ? `, sniper còn cầm ${pp(fx.sum.sniper)}` : ''}.</p></div>
+    <div class="cbar">${segs.map(([k, v]) => `<i style="width:${v}%;background:${SoiFx.CLS[k][1]}" title="${esc(SoiFx.CLS[k][0])} ${pp(v)}"></i>`).join('')}<i class="rest" style="width:${rest}%" title="Ngoài top 100 ${pp(rest)}"></i></div>
+    <div class="clg">${segs.map(([k, v]) => `<span><i style="background:${SoiFx.CLS[k][1]}"></i>${SoiFx.CLS[k][0]} <b>${pp(v)}</b></span>`).join('')}<span><i class="rest"></i>Ngoài top 100 <b>${pp(rest)}</b></span></div>
+    ${R.traceStep ? `<p class="load small">${esc(R.traceStep)}</p>` : ''}
+  </div>`;
+}
+
 function cardDev(R, V) {
-  const gi = R.gi || {}, dv = gi.dev || {}, st = gi.stat || {}, D = R.dev;
+  const gi = R.gi || {}, dv = gi.dev || {}, st = gi.stat || {}, D = R.dev, fx = R.fx, d = fx?.dev, h = fx?.devHist;
   if (!R.gi) {
     const rc = R.rc, sup = +rc?.token?.supply || 0, held = rc && sup ? +rc.creatorBalance / sup : NaN;
-    return `<div class="card" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Lịch sử dev</h3>
+    return `<div class="card wide2" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Ví dev</h3>
       ${rc?.creator ? `<div class="addr"><button type="button" data-copy="${esc(rc.creator)}">${esc(short(rc.creator))}</button><a class="pill" href="https://gmgn.ai/sol/address/${esc(rc.creator)}" target="_blank" rel="noopener">Xem ví</a></div>
       <div class="facts"><div><small>Dev còn giữ (RugCheck)</small><b>${isFinite(held) ? pc(held, 2) : '<span class="mute">Không rõ</span>'}</b></div><div><small>Nền tảng</small><b>${esc(rc.launchpad?.name || rc.deployPlatform || 'Không rõ')}</b></div></div>` : ''}
-      ${gmWait(R, 'số token dev đã tạo')}</div>`;
+      ${gmWait(R, 'lịch sử ví dev')}</div>`;
   }
   const created = D && (D.inner_count != null || D.open_count != null) ? (+D.inner_count || 0) + (+D.open_count || 0) : +st.creator_created_count;
   const opened = D?.open_count != null ? +D.open_count : dv.creator_open_count != null ? +dv.creator_open_count : NaN;
-  const toks = (D?.tokens || []).slice().sort((a, b) => b.create_timestamp - a.create_timestamp).slice(0, 6);
   const status = { creator_close: 'Đã bán hết', creator_hold: 'Còn cầm', hold: 'Còn cầm', sell: 'Đã bán' }[dv.creator_token_status] || '<span class="mute">Không rõ</span>';
-  return `<div class="card" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Lịch sử dev</h3>
+  // nguồn tiền của dev
+  const chain = (d?.chain || []).filter(Boolean);
+  const fundTxt = d?.fundFrom ? `<b>${esc(d.fundFrom)}</b> (sàn)` : chain.length ? chain.map((a, i) => `${i ? '← ' : ''}${exName(a) ? `<b>${esc(exName(a))}</b>` : wLink(R, a)}`).join(' ') : (R.traced ? '<span class="mute">Không rõ</span>' : '<span class="load"></span>');
+  // hành vi ở các token trước
+  const lines = [];
+  if (h) {
+    if (!h.n) lines.push(['g', 'Đây là token đầu tiên ví này tạo, chưa có lịch sử để đối chiếu.']);
+    else {
+      if (h.old) lines.push([h.rugRate >= 0.6 ? 'b' : h.rugRate >= 0.3 ? 'w' : 'g', `${h.old} token cũ (hơn 1 ngày): ${h.dead} đã chết, ${h.drained} bị rút thanh khoản`]);
+      lines.push([h.opened / h.n < 0.1 && h.n >= 5 ? 'w' : 'g', `${h.opened}/${h.n} token lên được sàn`]);
+      if (h.sellsKnown) lines.push([h.quickDumps / h.sellsKnown >= 0.6 ? 'b' : 'w', `Bán trong 1 giờ đầu ở ${h.quickDumps}/${h.sellsKnown} token có dữ liệu bán, nhanh nhất ${dur(h.fastest)} sau khi tạo`]);
+      else if (h.sellsLoaded) lines.push(['g', 'Không thấy dev bán token cũ nào trong 100 lệnh bán gần nhất']);
+      if (h.bundlerAvg != null) lines.push([h.bundlerAvg >= 0.3 ? 'b' : h.bundlerAvg >= 0.15 ? 'w' : 'g', `Tỷ lệ bundle trung bình ở các token trước: ${pc(h.bundlerAvg)}`]);
+      if (h.best) lines.push(['g', `Token tốt nhất: ${esc(h.best.sym)} đỉnh ${usd(h.best.ath)}, giờ còn ${usd(h.best.mc)}`]);
+    }
+  }
+  const here = [];
+  if (d?.loaded) {
+    here.push(d.bought ? `Mua ${num(d.bought, 0)} token lúc mở` : 'Không mua token này');
+    if (d.sold) here.push(`đã bán ${num(d.sold, 0)}${d.firstSellAfter != null ? `, lần đầu sau ${dur(d.firstSellAfter)}` : ''}`);
+    if (d.sentTo.length) here.push(`<b class="dn">chuyển ${num(d.sentAmt, 0)} token sang ${d.sentTo.length} ví khác</b>`);
+  }
+  const rows = (h?.rows || []).map(t => `<tr data-ca="${esc(t.ca)}"><td><b>${esc(t.sym)}</b><br><small class="mute">${age(t.ts * 1000)} trước</small></td><td class="r">${usd(t.ath)}</td><td class="r">${usd(t.mc)}</td><td>${t.drained ? '<span class="cls" style="--c:var(--red)">Rút thanh khoản</span>' : t.dead ? '<span class="cls" style="--c:var(--red)">Chết</span>' : t.open ? '<span class="cls" style="--c:var(--grn)">Lên sàn</span>' : '<span class="cls" style="--c:var(--mute)">Curve</span>'}</td><td class="r">${t.bundler != null ? pc(t.bundler) : '–'}</td><td class="r">${t.sellAfter != null ? dur(t.sellAfter) : '<span class="mute">chưa thấy</span>'}</td></tr>`).join('');
+  const table = rows ? `<div class="tscroll"><table class="dtb"><thead><tr><th>Token trước</th><th class="r">Đỉnh</th><th class="r">Hiện tại</th><th>Kết cục</th><th class="r">Bundle</th><th class="r">Dev bán sau</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
+  return `<div class="card wide2" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Ví dev</h3>
     ${dv.creator_address ? `<div class="addr"><button type="button" data-copy="${esc(dv.creator_address)}">${esc(short(dv.creator_address))}</button><a class="pill" href="https://gmgn.ai/${GC[R.chain]}/address/${esc(dv.creator_address)}" target="_blank" rel="noopener">Xem ví</a></div>` : ''}
-    <div class="facts">
+    <div class="facts f4">
       <div><small>Token đã tạo</small><b>${isFinite(created) ? created : dash(R.dev)}</b></div>
       <div><small>Lên được sàn</small><b>${isFinite(opened) ? opened : dash(R.dev)}${isFinite(opened) && created ? ` <span class="mute">(${pc(opened / created)})</span>` : ''}</b></div>
-      <div><small>Token đã chết</small><b>${D ? D.dead + (D.listed ? `<span class="mute">/${D.listed}</span>` : '') : dash(R.dev)}</b></div>
-      <div><small>Dev với token này</small><b>${status}${st.creator_hold_rate != null ? ` <span class="mute">(${pc(+st.creator_hold_rate, 2)})</span>` : ''}</b></div>
+      <div><small>Dev còn giữ</small><b>${d?.holdPct != null ? pp(d.holdPct) : status}</b></div>
+      <div><small>Số dư ví dev</small><b>${d?.sol != null ? num(d.sol, 2) + ' ' + (R.chain === 'solana' ? 'SOL' : 'native') : '<span class="mute">–</span>'}</b></div>
     </div>
-    ${(D?.creator_ath_info?.ath_mc || toks.length || dv.fund_from) ? lockBox(`${D?.creator_ath_info?.ath_mc ? `<p class="small">Token tốt nhất: <b>${esc(D.creator_ath_info.token_symbol)}</b> đỉnh ${usd(D.creator_ath_info.ath_mc)}</p>` : ''}
-    <ul class="checks">${checksFor(V, 'dev') || '<li class="n">Chưa có dữ liệu dev</li>'}</ul>
-    ${toks.length ? `<div class="mini">${toks.map(t => `<button type="button" data-ca="${esc(t.token_address)}"><b>${esc(t.symbol)}</b><span>${usd(t.market_cap)}</span><small>${t.is_open ? 'lên sàn' : 'curve'} · ${age(t.create_timestamp * 1000)}</small></button>`).join('')}</div>` : ''}
-    ${dv.fund_from ? `<p class="mute small">Ví dev được nạp tiền từ ${esc(dv.fund_from)}</p>` : ''}`, 'Lịch sử dev đầy đủ', `${toks.length ? toks.length + ' token gần nhất của dev, ' : ''}đỉnh tốt nhất và ví nạp tiền cho dev`) : ''}</div>`;
+    <p class="small"><b>Nguồn tiền của dev:</b> ${fundTxt}${d?.fundAmt ? ` · nạp ${num(d.fundAmt, 2)} ${R.chain === 'solana' ? 'SOL' : ''}${d.fundTs ? ' ' + age(d.fundTs * 1000) + ' trước' : ''}` : ''}</p>
+    ${here.length ? `<p class="small"><b>Với token này:</b> ${here.join(', ')}.</p>` : d && !d.loaded ? '<p class="load small">Đang đọc dev làm gì với token này</p>' : ''}
+    ${lines.length ? `<ul class="checks">${lines.map(l => `<li class="${l[0]}">${l[1]}</li>`).join('')}</ul>` : (D === undefined ? '<p class="load small">Đang đọc các token dev từng tạo</p>' : '')}
+    ${table ? lockBox(table, 'Bảng từng token cũ của dev', 'Đỉnh, hiện tại, bị rút thanh khoản hay chưa, tỷ lệ bundle và dev bán sau bao lâu') : ''}
+    <ul class="checks">${checksFor(V, 'dev')}</ul></div>`;
 }
+
+function cardSuspects(R) {
+  const fx = R.fx;
+  const head = `<h3><span class="dot" style="background:var(--red)"></span>Ví nghi của dev</h3>`;
+  if (!fx) return `<div class="card" id="s-sus">${head}${R.hRaw === undefined ? '<p class="load">Đang lấy holder</p>' : gmWait(R, 'danh sách holder')}</div>`;
+  const row = o => `<div class="sus"><div class="sush">${wLink(R, o.addr)}<b>${pp(o.pct)}</b>${clsChip(o.cls)}</div><ul>${o.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
+  const S = fx.suspects, Wt = fx.watch.slice(0, 6);
+  const FREE = 3;
+  const body = S.length ? S.slice(0, FREE).map(row).join('') + (S.length > FREE ? lockBox(S.slice(FREE, FREE + 5).map(row).join(''), `Còn ${S.length - FREE} ví nghi của dev`, 'Địa chỉ, % đang giữ và lý do từng ví') : '')
+    : `<div class="empty">Chưa thấy ví nào trong top 100 có liên kết rõ với dev${R.traced ? '' : ' (đang truy nguồn tiền, có thể đổi)'}.</div>`;
+  return `<div class="card" id="s-sus">${head}
+    <p class="small">Một ví bị coi là của dev khi có bằng chứng onchain: nhận token từ dev, được dev hoặc ví mẹ của dev nạp tiền, cùng nhóm ví với ví đã nghi, mua bundle lúc mở cộng với ví mới hoặc được nạp tiền ngay trước khi mua.</p>
+    ${body}
+    ${Wt.length ? `<p class="small" style="margin-top:6px"><b>Đáng để ý</b> (mới có 1 đến 2 dấu hiệu)</p>${(PLAN.isPro() ? Wt : Wt.slice(0, 2)).map(o => `<div class="kolrow"><b>${wLink(R, o.addr)}</b><span>${pp(o.pct)}</span><small>${esc(o.why.join(' · '))}</small></div>`).join('')}` : ''}
+  </div>`;
+}
+
+function cardWallets(R) {
+  const fx = R.fx;
+  if (!fx) return '';
+  const f = R.hwf || 'all';
+  const list = fx.W.filter(o => f === 'all' ? o.cls !== 'pool' : o.cls === f);
+  const pro = PLAN.isPro(), FREE = 15;
+  const tr = (o, i) => {
+    const hi = o.hist;
+    const flags = o.why.filter(w => w !== 'Ví tạo token');
+    return `<tr>
+      <td class="rank">${i + 1}</td>
+      <td>${wLink(R, o.addr)}${o.label ? `<br><small class="mute">${esc(o.label)}</small>` : ''}</td>
+      <td class="r"><b>${pp(o.pct)}</b></td>
+      <td>${clsChip(o.cls)}${o.watch ? ' <span class="cls" style="--c:var(--yel)">Đáng ngờ</span>' : ''}</td>
+      <td class="r">${o.age != null && o.age >= 0 ? dur(o.age) : '–'}</td>
+      <td class="r">${o.sol != null ? num(o.sol, 2) : '–'}</td>
+      <td>${o.fund ? `${o.fund.name ? esc(o.fund.name) : exName(o.fund.from) ? esc(exName(o.fund.from)) : wLink(R, o.fund.from)}${o.fund.amt ? ` <small class="mute">${num(o.fund.amt, 2)}</small>` : ''}` : '<span class="mute">–</span>'}</td>
+      <td class="r">${o.buyN}/${o.sellN}</td>
+      <td class="r">${o.soldPct > 0.005 ? pc(o.soldPct) : '0%'}</td>
+      <td class="r">${o.profit != null ? `<span class="${o.profit >= 0 ? 'up' : 'dn'}">${o.profit >= 0 ? '+' : ''}${usd(o.profit)}</span>` : '–'}</td>
+      <td class="r">${hi ? `${hi.tokens} token${hi.win != null ? ` · thắng ${pc(hi.win)}` : ''}${hi.made ? ` · <b class="dn">tạo ${hi.made}</b>` : ''}` : '<span class="mute">–</span>'}</td>
+      <td class="wrap small">${flags.length ? esc(flags.join(' · ')) : ''}</td></tr>`;
+  };
+  const rows = list.slice(0, pro ? 100 : FREE).map(tr).join('');
+  const locked = !pro && list.length > FREE ? `<tr class="lockcta"><td colspan="12"><b>🔒 Còn ${list.length - FREE} ví nữa</b><br><small class="mute">Soi đủ top 100 holder: tuổi ví, nguồn tiền, lịch sử 30 ngày và cờ nghi ngờ từng ví</small><br><button type="button" class="btn" data-upgrade style="margin-top:8px;border-color:var(--yel);background:var(--yel);color:#0a0c1b">Mở Premium</button></td></tr>` : '';
+  const chips = [['all', 'Tất cả'], ...['dev', 'devside', 'bundle', 'sniper', 'fresh', 'bot', 'kol', 'smart', 'real', 'cex', 'pool'].filter(k => fx.cnt[k]).map(k => [k, SoiFx.CLS[k][0]])];
+  return `<div class="card full" id="s-hw"><h3><span class="dot" style="background:var(--blue)"></span>Soi từng holder <span class="mute small" style="font-weight:600">top ${fx.W.length} ví giữ ${pp(fx.covered)} cung</span></h3>
+    <div class="seg sm" id="hwf">${chips.map(([k, t]) => `<button type="button" data-c="${k}" aria-pressed="${f === k}">${esc(t)}${k !== 'all' ? ` <small>${fx.cnt[k]} · ${pp(fx.sum[k])}</small>` : ''}</button>`).join('')}</div>
+    <div class="tscroll"><table class="hwt"><thead><tr><th>#</th><th>Ví</th><th class="r">Giữ</th><th>Loại</th><th class="r">Tuổi ví</th><th class="r">${R.chain === 'solana' ? 'SOL' : 'Số dư'}</th><th>Nguồn tiền</th><th class="r">Lệnh mua/bán</th><th class="r">Đã bán</th><th class="r">Lãi lỗ</th><th class="r">Lịch sử 30 ngày</th><th>Dấu hiệu</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="12" class="mute">Không có ví nào trong nhóm này.</td></tr>'}${locked}</tbody></table></div>
+    <p class="note">Tuổi ví tính tới lúc ví bắt đầu cầm token. Lịch sử 30 ngày (số token đã chơi, tỷ lệ thắng, số token ví từng tạo) đọc thêm cho các ví lớn và ví có dấu hiệu, nên điền dần. Bundle, sniper và ví mới theo nhãn GMGN và thời điểm mua.</p>
+  </div>`;
+}
+
+function cardBehavior(R) {
+  const fx = R.fx;
+  if (!fx) return '';
+  const pro = PLAN.isPro();
+  const tw = fx.twins.slice(0, 4).map((g, i) => `<div class="kolrow"><b>Nhóm ${i + 1} · ${g.ws.length} ví${g.dev ? ' <span class="cls" style="--c:var(--red)">dính phe dev</span>' : ''}</b><span>${pp(g.pct)}</span><small>Mỗi ví được nạp khoảng ${num(g.amt, 2)} ${R.chain === 'solana' ? 'SOL' : ''} trong cùng 30 phút, ${age(g.ts * 1000)} trước</small></div>`).join('');
+  const dp = fx.dumping.map(o => `<div class="kolrow"><b>${wLink(R, o.addr)} ${clsChip(o.cls)}</b><span>${pp(o.pct)}</span><small>${o.sellN} lệnh bán, đã bán ${pc(o.soldPct)} số đã mua${o.lastTs ? `, lần cuối ${age(o.lastTs * 1000)} trước` : ''}</small></div>`).join('');
+  const w = fx.wash;
+  const wsTxt = !w ? (R.traders === undefined ? '<p class="load small">Đang đọc top trader</p>' : '<p class="mute small">Không lấy được top trader.</p>')
+    : w.n ? `<p class="big"><em>${pc(w.share)}</em> volume của top 100 trader có dấu hiệu mua bán qua lại</p><p class="small">${w.n} ví mua và bán gần bằng nhau, không giữ lại token${w.sharedFunder ? `, ${w.sharedFunder} ví trong đó dùng chung nguồn tiền` : ''}.</p>`
+    : '<p class="small">Không thấy ví nào trong top 100 trader mua bán qua lại để làm đẹp volume.</p>';
+  const ds = (fx.dist || []).slice(0, 4).map(d => `<div class="kolrow"><b>${wLink(R, d.addr)}${d.dev ? ' <span class="cls" style="--c:var(--red)">phía dev</span>' : d.cex ? ` <span class="cls" style="--c:var(--blue)">${d.name ? esc(d.name) : 'có thể là ví sàn'}</span>` : d.prog ? ' <span class="cls" style="--c:var(--mute)">ví chương trình</span>' : ' <span class="cls" style="--c:var(--yel)">đáng ngờ</span>'}</b><span>${pp(d.pct)}</span><small>Chuyển token cho ${d.n} ví trong top 100${d.sol != null ? `, ví đang có ${num(d.sol, 0)} SOL` : ''}${d.cex && !d.name ? '. Số dư lớn nên nhiều khả năng là ví sàn trả token cho người rút' : ''}</small></div>`).join('');
+  const order = ['dev', 'devside', 'bundle', 'sniper', 'fresh', 'bot', 'kol', 'smart', 'real'];
+  const fl = order.filter(k => fx.cnt[k]).map(k => { const v = fx.flow[k] || 0; return `<div><span>${clsChip(k)}</span><b class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? 'Gom ' : 'Xả '}${usd(Math.abs(v))}</b></div>`; }).join('');
+  const inner = `<div class="bgrid">
+      <div><h4>Dòng tiền theo nhóm ví</h4><p class="mute small">Tiền mua trừ tiền bán của từng nhóm trong top 100.</p><div class="flows">${fl}</div></div>
+      <div><h4>Ví đang xả dần</h4>${dp || '<p class="mute small">Không thấy ví lớn nào đang bán nhỏ giọt.</p>'}</div>
+      <div><h4>Ví giống nhau</h4>${tw || '<p class="mute small">Không thấy nhóm ví nào nạp cùng số tiền cùng lúc.</p>'}</div>
+      <div><h4>Wash trade</h4>${wsTxt}</div>
+      ${ds ? `<div><h4>Ví chia token cho nhiều holder</h4>${ds}</div>` : ''}
+    </div>`;
+  return `<div class="card full" id="s-bh"><h3><span class="dot" style="background:var(--grn)"></span>Hành vi giao dịch</h3>
+    ${pro ? inner : `<div class="bgrid"><div><h4>Dòng tiền theo nhóm ví</h4><div class="flows">${fl}</div></div><div><h4>Wash trade</h4>${wsTxt}</div></div>${lockBox(`<div class="bgrid"><div><h4>Ví đang xả dần</h4>${dp || '<p>–</p>'}</div><div><h4>Ví giống nhau</h4>${tw || '<p>–</p>'}</div></div>`, `${fx.dumping.length} ví đang xả dần · ${fx.twins.length} nhóm ví giống nhau`, 'Ví nào đang bán nhỏ giọt, nhóm ví nạp cùng số tiền cùng lúc')}`}
+  </div>`;
+}
+
 function cardKol(R, V) {
   const L = (R.kolH || []).slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0));
   const mine = (R.hs || []).filter(h => S.kols.some(k => same(k.addr, h.addr)));

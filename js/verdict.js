@@ -48,7 +48,7 @@
       if (an.rug && an.rug.drop >= 0.6) bad('holders', `Nếu nhóm ví đáng ngờ xả, giá có thể rơi ${p(an.rug.drop)}`, 35);
       if (an.band === 'CLEAN' && R.gi) good('holders', `${an.H.length} ví top là ${an.ops.length} người chơi độc lập, không thấy gom hàng`, 2);
       (an.side || []).slice(0, 1).forEach(s => bad('holders', `Có ví nghi là ví phụ của ${s.kol} mua sớm`, 30));
-      if ((an.devLinked || []).length >= 2) bad('holders', `${an.devLinked.length} ví top được nạp tiền từ phía dev`, 40);
+      if ((an.devLinked || []).length >= 2 && !R.fx) bad('holders', `${an.devLinked.length} ví top được nạp tiền từ phía dev`, 40);
     }
     const bun = n(st.top_bundler_trader_percentage), rat = n(st.top_rat_trader_percentage), fresh = n(st.fresh_wallet_rate), sn = n(st.top70_sniper_hold_rate);
     if (bun > 0.3) bad('holders', `Bot bundler chiếm ${p(bun)} volume`, 30); else if (bun > 0.12) bad('holders', `Bundler chiếm ${p(bun)} volume`, 12);
@@ -107,9 +107,28 @@
     if (rc?.insiderNetworks?.length && +rc.token?.supply) {
       const hold = rc.insiderNetworks.reduce((a, x) => a + (+x.currentHolding || 0), 0) / +rc.token.supply;
       const wallets = rc.insiderNetworks.reduce((a, x) => a + (+x.activeAccounts || 0), 0);
-      if (hold >= 0.15) bad('holders', `RugCheck: ${wallets.toLocaleString("en")} ví insider liên kết đang giữ ${p(hold)}`, hold >= 0.3 ? 45 : 25);
+      if (hold >= 0.15) bad('holders', `RugCheck: ${wallets.toLocaleString("en")} ví insider liên kết đang giữ ${p(hold)}`, R.fx && R.fx.camp < 15 ? 15 : hold >= 0.3 ? 45 : 25);
     }
     if (rc?.rugged) bad('contract', 'RugCheck đánh dấu token đã bị rug', 100);
+    /* 6b. đọc onchain từng ví */
+    const fx = R.fx;
+    if (fx && R.gi) {
+      const camp = fx.camp / 100, sus = fx.suspects.length;
+      if (camp >= 0.3) bad('holders', `Phe dev và bundle đang giữ ${p(camp)} cung`, 65);
+      else if (camp >= 0.15) bad('holders', `Phe dev và bundle đang giữ ${p(camp)} cung`, 35);
+      else if (camp < 0.05 && fx.covered > 20) good('holders', `Phe dev và bundle chỉ giữ ${p(camp)} cung`, 2);
+      if (sus >= 3) bad('holders', `${sus} ví nghi là ví của dev (chung nguồn tiền, nhận token từ dev)`, sus >= 6 ? 50 : 35);
+      else if (sus) bad('holders', `${sus} ví nghi là ví của dev`, 18);
+      if (fx.dev?.sentTo?.length) bad('dev', `Dev đã chuyển token sang ${fx.dev.sentTo.length} ví khác`, 40);
+      if (fx.dev?.firstSellAfter != null && fx.dev.firstSellAfter < 3600) bad('dev', `Dev bán token này chỉ ${Math.max(1, Math.round(fx.dev.firstSellAfter / 60))} phút sau khi mở`, 30);
+      const dh = fx.devHist;
+      if (dh && dh.old >= 3 && dh.rugRate >= 0.6) bad('dev', `${Math.round(dh.rugRate * 100)}% token cũ của dev đã chết hoặc bị rút thanh khoản`, dh.rugRate >= 0.85 ? 55 : 35);
+      if (dh && dh.sellsKnown >= 2 && dh.quickDumps / dh.sellsKnown >= 0.6) bad('dev', `Dev bán trong 1 giờ đầu ở ${dh.quickDumps}/${dh.sellsKnown} token trước`, 35);
+      if (fx.wash && fx.wash.share >= 0.25 && fx.wash.n >= 3) bad('market', `${p(fx.wash.share)} volume của top trader có dấu hiệu mua bán qua lại (wash trade)`, fx.wash.share >= 0.5 ? 40 : 22);
+      if (fx.dumping.length >= 4) bad('holders', `${fx.dumping.length} ví lớn đang xả dần từng ít một`, 15);
+      if (fx.twins.some(t => t.dev)) bad('holders', 'Có nhóm ví nạp cùng số tiền cùng lúc với ví phe dev', 25);
+    }
+
     /* 7. độ phủ dữ liệu: thiếu GMGN thì không cho kết luận xanh */
     if (R.done && !R.gi) bad('data', 'GMGN đang giới hạn nên chưa có dữ liệu dev, KOL, nguồn tiền. Trang sẽ tự lấy lại', 26);
     return out;

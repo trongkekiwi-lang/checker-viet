@@ -249,7 +249,8 @@ $('#hotBody').addEventListener('click', e => {
 $('#wlBody').addEventListener('click', e => { const u = e.target.closest('[data-unwl]'); if (u) { WL.remove(u.dataset.unwl); renderHot(); } });
 $('#repIn').addEventListener('click', e => {
   const c = e.target.closest('[data-copy]'); if (c) return copy(c.dataset.copy);
-  const a = e.target.closest('button[data-ca]'); if (a) check(a.dataset.ca);
+  if (e.target.closest('a')) return;
+  const a = e.target.closest('button[data-ca],tr[data-ca]'); if (a) check(a.dataset.ca);
 });
 $('#metas').addEventListener('click', async e => {
   const b = e.target.closest('.meta'); if (!b) return;

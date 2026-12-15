@@ -15,8 +15,9 @@ const ROUTES = {
   'user/smartmoney': { path: '/v1/user/smartmoney', ttl: 10 },
   'user/wallet_stats': { path: '/v1/user/wallet_stats', ttl: 1800 },
   'user/created_tokens': { path: '/v1/user/created_tokens', ttl: 600 },
+  'user/wallet_activity': { path: '/v1/user/wallet_activity', ttl: 300 },
 };
-const PARAMS = new Set(['chain', 'address', 'limit', 'order_by', 'direction', 'tag', 'interval', 'resolution', 'from', 'to', 'wallet_address', 'period']);
+const PARAMS = new Set(['chain', 'address', 'limit', 'order_by', 'direction', 'tag', 'interval', 'resolution', 'from', 'to', 'wallet_address', 'period', 'token_address', 'type', 'cursor']);
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
