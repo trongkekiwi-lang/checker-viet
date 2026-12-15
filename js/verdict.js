@@ -90,7 +90,17 @@
     if (kh.length >= 3 && exited / kh.length > 0.6) bad('kol', `${exited}/${kh.length} KOL đã chốt gần hết`, 20);
     const sm = n(gi.wallet_tags_stat?.smart_wallets);
     if (sm >= 3) good('kol', `${sm} ví smart money đang cầm`);
-    /* RugCheck: mạng ví insider (nhóm ví chuyển token qua lại) */
+    /* X: Grok / twitterapi.io */
+    const xn = R.xn;
+    if (xn?.ok && xn.source === 'grok') {
+      if (/không có/i.test(xn.buzz || '')) bad('social', 'Gần như không ai nói về token này trên X', 15);
+      else if (/cao/i.test(xn.buzz || '')) good('social', `X đang bàn tán ${xn.buzz}`);
+      if (/tiêu cực/i.test(xn.sentiment || '')) bad('social', 'Cảm xúc trên X đang tiêu cực', 15);
+      (xn.red_flags || []).slice(0, 1).forEach(f => bad('social', 'Trên X: ' + f, 20));
+    } else if (xn?.ok && xn.source === 'twitterapi') {
+      if (!(xn.stats?.posts24h > 0)) bad('social', 'Không có bài nào nhắc tới token trên X trong 24 giờ', 15);
+    }
+        /* RugCheck: mạng ví insider (nhóm ví chuyển token qua lại) */
     const rc = R.rc;
     if (rc?.insiderNetworks?.length && +rc.token?.supply) {
       const hold = rc.insiderNetworks.reduce((a, x) => a + (+x.currentHolding || 0), 0) / +rc.token.supply;

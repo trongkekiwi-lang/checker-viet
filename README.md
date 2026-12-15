@@ -20,3 +20,9 @@ Không có key GMGN trang vẫn chạy bằng DexScreener, GeckoTerminal, GoPlus
 - `api/gmgn.js`: proxy chỉ-đọc cũ, không còn bắt buộc.
 
 Cảnh báo chỉ chạy khi trang đang mở. Muốn nhận 24/7 cần một server hoặc cron riêng.
+
+## Narrative trên X (tuỳ chọn)
+`api/narrative.js` đọc bài trên X về token và tóm tắt narrative. Đặt trong Vercel → Settings → Environment Variables rồi Redeploy:
+- `XAI_API_KEY`: key Grok tại https://console.x.ai (nguồn chính, dùng công cụ x_search). Tuỳ chọn `XAI_MODEL` (mặc định `grok-4.7`).
+- `TWITTERAPI_IO_KEY`: key tại https://twitterapi.io (dự phòng khi Grok lỗi, khoảng $0.15 cho 1.000 bài).
+Kết quả mỗi token được cache 10 phút.

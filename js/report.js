@@ -39,6 +39,7 @@ async function check(raw) {
     J(`${DS}/orders/v1/${R.chain}/${ca}`).then(o => R.orders = Array.isArray(o) ? o : (o?.orders || []), () => R.orders = []).then(draw),
     findMetas(ca).then(m => R.metaHits = m, () => R.metaHits = []).then(draw),
   ];
+  loadNarrative(R, draw);
 
   // nguồn độc lập với GMGN: RPC Solana (quyền mint/freeze) và GoPlus (holder, bảo mật) — luôn chạy để không bao giờ trống ô
   const base = [
@@ -145,6 +146,21 @@ function devSummary(d) {
   return d;
 }
 
+/* narrative trên X: /api/narrative (Grok x_search, dự phòng twitterapi.io) — chỉ có khi web chạy trên Vercel */
+async function loadNarrative(R, draw) {
+  if (!/^https?:$/.test(location.protocol)) { R.xn = { ok: false, offline: true }; return; }
+  const ck = 'soi.xn.' + R.ca, c = ld(ck, null);
+  if (c && Date.now() - c.at < 6e5) { R.xn = c; draw(); return; }
+  R.xn = undefined;
+  // đợi tên token từ DexScreener/GMGN để Grok tìm đúng ticker
+  for (let i = 0; i < 20 && !(R.P || R.gi) && R.my === scanId; i++) await sleep(300);
+  const m = tokenMeta(R);
+  try {
+    const j = await J(`/api/narrative?ca=${encodeURIComponent(R.ca)}&sym=${encodeURIComponent(m.sym)}&name=${encodeURIComponent(m.name)}`, {}, 65000);
+    R.xn = j; if (j.ok) sv(ck, j);
+  } catch (e) { R.xn = { ok: false, err: e.message }; }
+  draw();
+}
 async function findMetas(ca) {
   if (!S.metas) await loadMetas();
   S.metaCache = S.metaCache || {};
@@ -431,6 +447,33 @@ function cardKol(R, V) {
     ${mine.length ? `<p class="small" style="color:var(--pink)">Ví trong danh sách của bạn đang cầm: ${mine.map(h => esc(S.kols.find(k => same(k.addr, h.addr)).name)).join(', ')}</p>` : ''}
     <ul class="checks">${checksFor(V, 'kol')}</ul></div>`;
 }
+function xBlock(R) {
+  const x = R.xn;
+  const head = src => `<h4 class="xh">Trên X đang nói gì <span class="pill">${src}</span></h4>`;
+  if (x === undefined) return `${head('đang đọc')}<p class="load">Grok đang đọc bài trên X về token này (khoảng 20–40 giây)</p>`;
+  if (!x || !x.ok) {
+    if (x?.offline) return '';
+    if (x && x.configured === false) return `${head('chưa bật')}<p class="mute small">Chưa cài key Grok (XAI_API_KEY) hoặc twitterapi.io (TWITTERAPI_IO_KEY) trên Vercel nên chưa đọc được X.</p>`;
+    return `${head('lỗi')}<p class="mute small">Chưa đọc được X lúc này${x?.errors?.length ? ': ' + esc(x.errors.join(' · ').slice(0, 160)) : ''}. Thử soi lại sau.</p>`;
+  }
+  const when = `${age(x.at)} trước`;
+  const kols = (x.kols || []).slice(0, 5).map(k => `<div class="kolrow"><b><a href="https://x.com/${esc(String(k.handle).replace(/^@/, ''))}" target="_blank" rel="noopener">@${esc(String(k.handle).replace(/^@/, ''))}</a></b><span class="mute small">${k.followers ? esc(isFinite(+k.followers) ? num(+k.followers, 1) : k.followers) + ' follow' : ''}</span><small>${esc(k.gist || '')}</small></div>`).join('');
+  const posts = (x.posts || []).slice(0, 6).map(p => `<a class="xp" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener"><b>@${esc(String(p.handle || '').replace(/^@/, ''))}</b>${p.t ? ` <small class="mute">${age(p.t)} trước</small>` : ''}<span>${esc(p.text || '')}</span>${p.likes != null ? `<small class="mute">♥ ${num(p.likes || 0, 0)} · ↻ ${num(p.rts || 0, 0)} · 👁 ${num(p.views || 0, 0)}</small>` : ''}</a>`).join('');
+  if (x.source === 'grok') {
+    return `${head('Grok · ' + when)}
+      <p class="xsum">${esc(x.summary || '')}</p>
+      <div class="tags">${(x.narrative || []).map(t => `<span class="tag hot">${esc(t)}</span>`).join('')}${x.sentiment ? `<span class="tag">Cảm xúc: ${esc(x.sentiment)}</span>` : ''}${x.buzz ? `<span class="tag">Độ bàn tán: ${esc(x.buzz)}</span>` : ''}</div>
+      ${(x.red_flags || []).length > 1 ? `<ul class="checks">${x.red_flags.slice(1).map(f => `<li class="b">${esc(f)}</li>`).join('')}</ul>` : ''}
+      ${kols ? `<div class="kl">${kols}</div>` : ''}
+      ${posts ? `<div class="xps">${posts}</div>` : ''}
+      ${(x.sources || []).length ? `<p class="note">Nguồn: ${x.sources.slice(0, 6).map((u, i) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ')}</p>` : ''}`;
+  }
+  const st = x.stats || {};
+  return `${head('twitterapi.io · ' + when)}
+    <div class="facts"><div><small>Bài 24 giờ qua</small><b>${num(st.posts24h || 0, 0)}</b></div><div><small>Người đăng khác nhau</small><b>${num(st.authors || 0, 0)}</b></div><div><small>Tổng lượt xem</small><b>${num(st.views || 0, 1)}</b></div><div><small>Bài mới nhất</small><b>${st.newest ? age(st.newest) + ' trước' : 'Không có'}</b></div></div>
+    ${kols ? `<p class="small"><b>Tài khoản lớn đang nhắc tới</b></p><div class="kl">${kols}</div>` : ''}
+    ${posts ? `<div class="xps">${posts}</div>` : ''}`;
+}
 function cardSocial(R, V, m) {
   const gi = R.gi || {}, lk = gi.link || {}, P = R.P || {}, info = P.info || {}, dv = gi.dev || {};
   const desc = R.gt?.description || lk.description || '';
@@ -453,9 +496,9 @@ function cardSocial(R, V, m) {
     ${desc ? `<p>${esc(desc.length > 380 ? desc.slice(0, 380) + '…' : desc)}</p>` : R.gt === undefined && !R.gi ? '<p class="load">Đang đọc mô tả</p>' : '<p class="mute">Dự án không đăng mô tả.</p>'}
     ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>` : ''}
     ${R.gi ? `<div class="facts"><div><small>X đổi tên</small><b>${(dv.twitter_name_change_history || []).length} lần</b></div><div><small>Dev xoá bài quảng bá</small><b>${val(dv.twitter_del_post_token_count, ' token')}</b></div><div><small>Logo trùng với</small><b>${val(gi.image_dup_count, ' token khác')}</b></div><div><small>Tài khoản X này gắn với</small><b>${val(dv.twitter_create_token_count, " token")}</b></div></div>` : gmWait(R, 'chỉ số cộng đồng')}
+    ${xBlock(R)}
     <ul class="checks">${checksFor(V, 'social')}</ul>
-    <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$' + m.sym)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div>
-    <p class="note">Số lượt nhắc trên X và chất lượng nhóm Telegram cần API trả phí của X, nên trang dẫn bạn sang trang tìm kiếm của X.</p></div>`;
+    <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$' + m.sym)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div></div>`;
 }
 
 /* ---------- bubble map ---------- */

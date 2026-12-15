@@ -363,3 +363,9 @@ summary{cursor:pointer}
 .smgrid .feed{grid-column:auto}
 @media (max-width:700px){nav .links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:72vw}nav .links::-webkit-scrollbar{display:none}nav .links a,nav .links button{flex:none;white-space:nowrap}}
 @media (max-width:700px){nav .wrap{flex-wrap:nowrap}}
+.xh{font:700 15px var(--d);display:flex;gap:8px;align-items:center;margin:6px 0 0}
+.xsum{font-size:16px;line-height:1.55;background:var(--soft);border-left:4px solid var(--pink);padding:10px 14px;border-radius:10px}
+.xps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.xp{display:grid;gap:4px;text-decoration:none;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.xp:hover{border-color:var(--pink)}
+.xp span{color:var(--ink)}
