@@ -15,6 +15,7 @@ const RS = { cur: null };
 async function check(raw) {
   const ca = (raw || '').trim();
   if (!isEvm(ca) && !isSol(ca)) { toast('CA không hợp lệ'); return; }
+  if (!planGateScan(ca)) return;
   const my = ++scanId;
   $('#caIn').value = ca;
   try { history.replaceState(null, '', '#' + ca); } catch (e) {}
@@ -149,14 +150,14 @@ function devSummary(d) {
 /* narrative trên X: /api/narrative (Grok x_search, dự phòng twitterapi.io) — chỉ có khi web chạy trên Vercel */
 async function loadNarrative(R, draw) {
   if (!/^https?:$/.test(location.protocol)) { R.xn = { ok: false, offline: true }; return; }
-  const ck = 'soi.xn.' + R.ca, c = ld(ck, null);
+  const full = PLAN.isPro(), ck = 'soi.xn.' + (full ? 'p.' : '') + R.ca, c = ld(ck, null);
   if (c && Date.now() - c.at < 6e5) { R.xn = c; draw(); return; }
   R.xn = undefined;
   // đợi tên token từ DexScreener/GMGN để Grok tìm đúng ticker
   for (let i = 0; i < 20 && !(R.P || R.gi) && R.my === scanId; i++) await sleep(300);
   const m = tokenMeta(R);
   try {
-    const j = await J(`/api/narrative?ca=${encodeURIComponent(R.ca)}&sym=${encodeURIComponent(m.sym)}&name=${encodeURIComponent(m.name)}`, {}, 65000);
+    const j = await J(`/api/narrative?ca=${encodeURIComponent(R.ca)}&sym=${encodeURIComponent(m.sym)}&name=${encodeURIComponent(m.name)}${full && PLAN.st.token ? '&t=' + encodeURIComponent(PLAN.st.token) : ''}`, {}, 65000);
     R.xn = j; if (j.ok) sv(ck, j);
   } catch (e) { R.xn = { ok: false, err: e.message }; }
   draw();
@@ -392,11 +393,11 @@ function cardOps(R) {
     <div style="display:grid;gap:12px;align-content:start">
       <ul class="checks">${an.gates.length ? an.gates.map(g => `<li class="${g.hard ? 'b' : 'w'}">${esc(g.t)}</li>`).join('') : '<li class="g">Không luật cảnh báo nào bị kích hoạt</li>'}</ul>
       ${an.rug ? `<div class="rug"><small>Nếu toàn bộ ví đáng ngờ xả cùng lúc</small><br><b>Giá rơi ${(an.rug.drop * 100).toFixed(0)}%</b><br><small>${an.rug.parts.map(p => `${RUGVN[p.kind]} ${(p.share * 100).toFixed(1)}%`).join(' · ')}</small></div>` : ''}
-      ${side.length ? `<div><b style="color:var(--pink)">Ví phụ của KOL</b>${side.map(x => `<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>được ${esc(x.kol)} nạp tiền${x.hop > 1 ? ` qua ${x.hop - 1} ví trung gian` : ' trực tiếp'}</small></div>`).join('')}</div>` : ''}
+      ${side.length ? lockBox(`<div><b style="color:var(--pink)">Ví phụ của KOL</b>${side.map(x => `<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>được ${esc(x.kol)} nạp tiền${x.hop > 1 ? ` qua ${x.hop - 1} ví trung gian` : ' trực tiếp'}</small></div>`).join('')}</div>`, `Có ${side.length} ví phụ của KOL đang cầm`, 'Xem KOL nào đang núp sau ví phụ') : ''}
       ${an.devLinked.length ? `<p class="small"><b>${an.devLinked.length} ví</b> trong top được nạp tiền từ phía dev.</p>` : ''}
     </div>
     <div><p class="mute small">${multi.length ? `${multi.length} nhóm ví liên kết. Bấm một nhóm để xem trên bubble map.` : 'Không thấy nhóm ví liên kết nào trong top.'}</p>
-      <div class="oplist">${multi.slice(0, 7).map((o, i) => `<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i % OPC.length]}"></span><b>Nhóm ${i + 1} · ${o.wallets.length} ví</b><b>${(o.share * 100).toFixed(1)}%</b><small>${o.why.map(w => WHY[w] || w).join(', ')}${o.level === 'pack' ? ' (tín hiệu hành vi, tính 60%)' : ''}</small></button>`).join('')}</div></div>
+      ${(h => multi.length ? lockBox(h, `${multi.length} nhóm ví liên kết`, 'Xem từng nhóm, lý do gộp và tô màu trên bubble map') : h)(`<div class="oplist">${multi.slice(0, 7).map((o, i) => `<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i % OPC.length]}"></span><b>Nhóm ${i + 1} · ${o.wallets.length} ví</b><b>${(o.share * 100).toFixed(1)}%</b><small>${o.why.map(w => WHY[w] || w).join(', ')}${o.level === 'pack' ? ' (tín hiệu hành vi, tính 60%)' : ''}</small></button>`).join('')}</div>`)}</div>
   </div>
   <p class="note">Gộp ví theo chuỗi nguồn tiền tới 3 bước (bỏ qua ví sàn), chuyển token trực tiếp và pack mua cùng giây. Mức sập giá theo pool x·y=k: 1 − (R/(R+q))². Cách chấm học từ crawlscan và aiagentzoo.</p></div>`;
 }
@@ -421,10 +422,10 @@ function cardDev(R, V) {
       <div><small>Token đã chết</small><b>${D ? D.dead + (D.listed ? `<span class="mute">/${D.listed}</span>` : '') : dash(R.dev)}</b></div>
       <div><small>Dev với token này</small><b>${status}${st.creator_hold_rate != null ? ` <span class="mute">(${pc(+st.creator_hold_rate, 2)})</span>` : ''}</b></div>
     </div>
-    ${D?.creator_ath_info?.ath_mc ? `<p class="small">Token tốt nhất: <b>${esc(D.creator_ath_info.token_symbol)}</b> đỉnh ${usd(D.creator_ath_info.ath_mc)}</p>` : ''}
+    ${(D?.creator_ath_info?.ath_mc || toks.length || dv.fund_from) ? lockBox(`${D?.creator_ath_info?.ath_mc ? `<p class="small">Token tốt nhất: <b>${esc(D.creator_ath_info.token_symbol)}</b> đỉnh ${usd(D.creator_ath_info.ath_mc)}</p>` : ''}
     <ul class="checks">${checksFor(V, 'dev') || '<li class="n">Chưa có dữ liệu dev</li>'}</ul>
     ${toks.length ? `<div class="mini">${toks.map(t => `<button type="button" data-ca="${esc(t.token_address)}"><b>${esc(t.symbol)}</b><span>${usd(t.market_cap)}</span><small>${t.is_open ? 'lên sàn' : 'curve'} · ${age(t.create_timestamp * 1000)}</small></button>`).join('')}</div>` : ''}
-    ${dv.fund_from ? `<p class="mute small">Ví dev được nạp tiền từ ${esc(dv.fund_from)}</p>` : ''}</div>`;
+    ${dv.fund_from ? `<p class="mute small">Ví dev được nạp tiền từ ${esc(dv.fund_from)}</p>` : ''}`, 'Lịch sử dev đầy đủ', `${toks.length ? toks.length + ' token gần nhất của dev, ' : ''}đỉnh tốt nhất và ví nạp tiền cho dev`) : ''}</div>`;
 }
 function cardKol(R, V) {
   const L = (R.kolH || []).slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0));
@@ -439,8 +440,8 @@ function cardKol(R, V) {
       const n = x.twitter_username ? '@' + x.twitter_username : (x.name || short(x.address)), sold = +x.sell_amount_percentage || 0, pf = +x.profit || 0;
       const stt = +x.balance > 0 ? (sold > 0.05 ? `đã chốt ${(sold * 100).toFixed(0)}%` : 'đang cầm') : 'đã thoát';
       return `<div class="kolrow"><b>${x.twitter_username ? `<a href="https://x.com/${esc(x.twitter_username)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n)}</b><span>${usd(x.usd_value)}</span>
-      <div class="pnl"><span class="pill">${esc(stt)}</span><span>Vốn ${usd(x.history_bought_cost)}</span><span class="${pf >= 0 ? 'up' : 'dn'}">Lãi lỗ ${pf >= 0 ? '+' : ''}${usd(pf)}</span><span class="mute">vào ${x.start_holding_at ? age(x.start_holding_at * 1000) + ' trước' : '?'}</span></div></div>`;
-    }).join('') + '</div>';
+      <div class="pnl"><span class="pill">${esc(stt)}</span><span class="${PLAN.isPro() ? '' : 'blurv'}">Vốn ${usd(x.history_bought_cost)}</span><span class="${pf >= 0 ? 'up' : 'dn'} ${PLAN.isPro() ? '' : 'blurv'}">Lãi lỗ ${pf >= 0 ? '+' : ''}${usd(pf)}</span><span class="mute">vào ${x.start_holding_at ? age(x.start_holding_at * 1000) + ' trước' : '?'}</span></div></div>`;
+    }).join('') + '</div>' + (PLAN.isPro() ? '' : `<p class="small"><span class="pro">PRO</span> Xem vốn và lãi lỗ của từng KOL trong token này. <a href="#" data-upgrade>Mở Premium</a></p>`);
   }
   return `<div class="card" id="s-kl"><h3><span class="dot" style="background:var(--pink)"></span>KOL và smart money</h3>
     ${body}
@@ -457,6 +458,15 @@ function xBlock(R) {
     return `${head('lỗi')}<p class="mute small">Chưa đọc được X lúc này${x?.errors?.length ? ': ' + esc(x.errors.join(' · ').slice(0, 160)) : ''}. Thử soi lại sau.</p>`;
   }
   const when = `${age(x.at)} trước`;
+  if (x.locked) {
+    const mo = x.more || {}, st = x.stats || {};
+    const bits = [mo.narrative && `${mo.narrative} narrative khác`, mo.kols && `${mo.kols} tài khoản lớn đang nhắc`, mo.posts && `${mo.posts} bài nổi bật`, mo.red_flags && `${mo.red_flags} cờ đỏ`].filter(Boolean);
+    const fake = Array.from({ length: Math.max(3, Math.min(6, mo.posts || 3)) }, (_, i) => `<div class="xp"><b>@${'x'.repeat(6 + i % 4)}</b><span class="ph" style="width:${90 - i * 9}%"></span><span class="ph" style="width:${60 + i * 5}%"></span></div>`).join('');
+    return `${head((x.source === 'grok' ? 'Grok' : 'X') + ' · ' + when)}
+      ${x.summary ? `<p class="xsum">${esc(x.summary)}</p>` : ''}
+      <div class="tags">${(x.narrative || []).map(t => `<span class="tag hot">${esc(t)}</span>`).join('')}${x.buzz ? `<span class="tag">Độ bàn tán: ${esc(x.buzz)}</span>` : ''}${st.perH != null ? `<span class="tag">${esc(st.perH)} bài mỗi giờ</span>` : ''}</div>
+      ${lockBox(`<div class="xps">${fake}</div>`, bits.length ? 'Còn ' + bits.join(', ') : 'Đọc toàn bộ narrative trên X', 'Tóm tắt đầy đủ, KOL nào đang shill, bài nổi bật và cờ đỏ, cập nhật mỗi 10 phút')}`;
+  }
   const kols = (x.kols || []).slice(0, 5).map(k => `<div class="kolrow"><b><a href="https://x.com/${esc(String(k.handle).replace(/^@/, ''))}" target="_blank" rel="noopener">@${esc(String(k.handle).replace(/^@/, ''))}</a></b><span class="mute small">${k.followers ? esc(isFinite(+k.followers) ? num(+k.followers, 1) : k.followers) + ' follow' : ''}</span><small>${esc(k.gist || '')}</small></div>`).join('');
   const posts = (x.posts || []).slice(0, 6).map(p => `<a class="xp" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener"><b>@${esc(String(p.handle || '').replace(/^@/, ''))}</b>${p.t ? ` <small class="mute">${age(p.t)} trước</small>` : ''}<span>${esc(p.text || '')}</span>${p.likes != null ? `<small class="mute">♥ ${num(p.likes || 0, 0)} · ↻ ${num(p.rts || 0, 0)} · 👁 ${num(p.views || 0, 0)}</small>` : ''}</a>`).join('');
   if (x.source === 'grok') {

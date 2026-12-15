@@ -26,3 +26,18 @@ Cảnh báo chỉ chạy khi trang đang mở. Muốn nhận 24/7 cần một se
 - `XAI_API_KEY`: key Grok tại https://console.x.ai (nguồn chính, dùng công cụ x_search). Tuỳ chọn `XAI_MODEL` (mặc định `grok-4.7`).
 - `TWITTERAPI_IO_KEY`: key tại https://twitterapi.io (dùng khi chưa có hoặc khi Grok lỗi). Có thể dán nhiều key, cách nhau bởi dấu phẩy, web tự xoay vòng.
 Kết quả mỗi token được cache 10 phút.
+
+## Gói Thường và Premium ($88/tháng)
+
+Chưa đặt `PREMIUM_SECRET` thì mọi tính năng đều mở (chưa thu phí). Muốn bắt đầu thu phí, vào Vercel → Settings → Environment Variables:
+
+| Biến | Giá trị |
+|---|---|
+| `PREMIUM_SECRET` | chuỗi ngẫu nhiên dài, giữ bí mật (đổi chuỗi này là mọi token cũ mất hiệu lực) |
+| `PAY_WALLET` | ví Solana nhận USDC/SOL |
+| `PAY_USD` | giá mỗi tháng, mặc định 88 |
+| `PREMIUM_CODES` | không bắt buộc: mã tặng hoặc bán tay, dạng `MA1:30,MA2:7` (mã:số ngày) |
+
+Thanh toán: khách chuyển USDC hoặc SOL tới `PAY_WALLET`, dán mã giao dịch, `/api/pay` đọc giao dịch trên chuỗi và cấp token Premium hết hạn đúng 30 ngày sau giờ giao dịch (chuyển nhiều tháng thì cộng đủ tháng). Không cần cơ sở dữ liệu.
+
+Narrative X đầy đủ được khoá ở server (người dùng thường chỉ nhận bản hé lộ). Các phần khác khoá ở giao diện.

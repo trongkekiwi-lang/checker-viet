@@ -156,7 +156,7 @@ const WL = {
   list: ld('soi.wl', []),
   has(ca) { return this.list.some(x => same(x.ca, ca)); },
   save() { sv('soi.wl', this.list); renderWL(); },
-  add(o) { if (!this.has(o.ca)) { this.list.unshift(o); this.save(); toast('Đã thêm vào watchlist'); setTimeout(refreshWL, 50); } },
+  add(o) { if (!this.has(o.ca) && !PLAN.isPro() && this.list.length >= FREE_WL) return openUpgrade(`Gói thường theo dõi tối đa ${FREE_WL} token. Premium không giới hạn.`); if (!this.has(o.ca)) { this.list.unshift(o); this.save(); toast('Đã thêm vào watchlist'); setTimeout(refreshWL, 50); } },
   remove(ca) { this.list = this.list.filter(x => !same(x.ca, ca)); this.save(); toast('Đã bỏ theo dõi'); },
   toggle(R) {
     if (this.has(R.ca)) return this.remove(R.ca);
@@ -197,7 +197,7 @@ function fire(key, title, text, ca) {
   const link = `${location.href.split('#')[0]}#${ca}`;
   const it = { title, text, ca, t: Date.now() }; AL.log = [it, ...(AL.log || [])].slice(0, 30); renderAlertLog();
   if (AL.cfg.notify && 'Notification' in window && Notification.permission === 'granted') { try { const n = new Notification(title, { body: text, tag: key }); n.onclick = () => { focus(); check(ca); }; } catch (e) {} }
-  tgSend(`🔔 ${title}\n${text}\n${link}\nGMGN: https://gmgn.ai/sol/token/${ca}`);
+  if (PLAN.isPro()) tgSend(`🔔 ${title}\n${text}\n${link}\nGMGN: https://gmgn.ai/sol/token/${ca}`);
   toast(title);
 }
 function runAlerts(list) {
@@ -208,7 +208,7 @@ function runAlerts(list) {
     if (FEED.seen.has(x.transaction_hash)) continue; FEED.seen.add(x.transaction_hash);
     const sym = x.base_token?.symbol || short(x.base_address);
     if (c.wl && WL.has(x.base_address)) fire('wl:' + x.transaction_hash, `KOL mua ${sym} trong watchlist`, `${name(x)} vừa mua ${usd(x.amount_usd)} ${sym}`, x.base_address);
-    if (c.top !== false && TOP.rank?.includes(x.maker)) fire('top:' + x.transaction_hash, `KOL top ${TOP.rank.indexOf(x.maker) + 1} vừa mua ${sym}`, `${name(x)} mua ${usd(x.amount_usd)} · ${CH[x._c]}`, x.base_address);
+    if (c.top !== false && PLAN.isPro() && TOP.rank?.includes(x.maker)) fire('top:' + x.transaction_hash, `KOL top ${TOP.rank.indexOf(x.maker) + 1} vừa mua ${sym}`, `${name(x)} mua ${usd(x.amount_usd)} · ${CH[x._c]}`, x.base_address);
     if (c.mine && S.kols.some(k => same(k.addr, x.maker))) fire('mine:' + x.transaction_hash, `${S.kols.find(k => same(k.addr, x.maker)).name} vừa mua ${sym}`, `${usd(x.amount_usd)} · ${CH[x._c]}`, x.base_address);
   }
   if (c.multi) {
@@ -294,10 +294,11 @@ $('#openSet').onclick = () => { $('#sGmgn').value = KEYS.gmgn || ''; $('#dlgSet'
 $('#setForm').addEventListener('submit', e => { if (e.submitter?.value !== 'ok') return; KEYS.gmgn = $('#sGmgn').value.trim(); sv('soi.keys', KEYS); GMGN.key = KEYS.gmgn || GMGN.key; toast('Đã lưu'); });
 $('#openAl').onclick = () => {
   const c = AL.cfg; $('#aTok').value = c.tgToken || ''; $('#aChat').value = c.tgChat || ''; $('#aNotify').checked = !!c.notify; $('#aWl').checked = c.wl !== false; $('#aMulti').checked = c.multi !== false; $('#aMine').checked = c.mine !== false; $('#aSmart').checked = c.smart !== false; $('#aTop').checked = c.top !== false; $('#aMin').value = c.minUsd ?? 100;
+  const pro = PLAN.isPro(); ['#aSmart', '#aTop', '#aTok', '#aChat', '#aTest'].forEach(s => $(s).disabled = !pro); if (!pro) { $('#aSmart').checked = $('#aTop').checked = false; } $('#alPro').hidden = pro;
   renderAlertLog(); $('#dlgAl').showModal();
 };
 $('#aNotify').addEventListener('change', async e => { if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { e.target.checked = false; toast('Trình duyệt chưa cho phép thông báo'); } } });
-$('#aTest').onclick = () => { saveAl(); if (!tgSend('✅ soi. đã kết nối Telegram. Cảnh báo KOL sẽ gửi vào đây khi trang đang mở.')) toast('Điền bot token và chat id trước'); else toast('Đã gửi tin thử, kiểm tra Telegram'); };
+$('#aTest').onclick = () => { if (!PLAN.isPro()) return openUpgrade(); saveAl(); if (!tgSend('✅ soi. đã kết nối Telegram. Cảnh báo KOL sẽ gửi vào đây khi trang đang mở.')) toast('Điền bot token và chat id trước'); else toast('Đã gửi tin thử, kiểm tra Telegram'); };
 function saveAl() { AL.cfg = { tgToken: $('#aTok').value.trim(), tgChat: $('#aChat').value.trim(), notify: $('#aNotify').checked, wl: $('#aWl').checked, multi: $('#aMulti').checked, mine: $('#aMine').checked, smart: $('#aSmart').checked, top: $('#aTop').checked, minUsd: +$('#aMin').value || 0 }; sv('soi.alerts', AL.cfg); }
 $('#alForm').addEventListener('submit', e => { if (e.submitter?.value !== 'ok') return; saveAl(); toast('Đã lưu cảnh báo'); });
 

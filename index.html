@@ -22,6 +22,7 @@
       <a href="#kol">Ví của tôi</a>
       <button type="button" id="openAl">🔔 Cảnh báo</button>
       <button type="button" id="openSet" aria-label="Cài đặt">⚙</button>
+      <button type="button" id="planBtn" hidden>Premium</button>
     </div>
   </div>
 </nav>
@@ -187,6 +188,7 @@
     <label class="ck"><input type="checkbox" id="aWl"> KOL mua token trong watchlist</label>
     <label class="ck"><input type="checkbox" id="aMulti"> 3 KOL trở lên cùng mua một token trong 15 phút</label>
     <label class="ck"><input type="checkbox" id="aMine"> Ví trong danh sách KOL của tôi mua bất kỳ token nào</label>
+    <p class="small" id="alPro" hidden><span class="pro">PRO</span> Cảnh báo smart money, KOL top 10 và gửi Telegram dành cho Premium. <a href="#" data-upgrade>Xem gói</a></p>
     <label class="ck"><input type="checkbox" id="aSmart"> 3 ví smart money trở lên cùng gom một token trong 15 phút</label>
     <label class="ck"><input type="checkbox" id="aTop"> KOL trong top 10 đánh tốt vừa mua</label>
     <label>Bỏ qua lệnh nhỏ hơn (USD)<input class="in" id="aMin" type="number" min="0" step="10"></label>
@@ -218,11 +220,55 @@
   </div>
 </form></dialog>
 
+<dialog id="dlgUp" class="wide upd"><form method="dialog" id="upForm">
+  <p class="upk">soi. premium</p>
+  <h3>Thấy trước. Vào sớm. Né rug.</h3>
+  <p class="upr" id="upReason" hidden></p>
+  <div class="upg">
+    <div class="upc"><h4>Thường <b>$0</b></h4><ul>
+      <li>Thẻ kết luận xanh vàng đỏ, điểm và 3 lý do</li>
+      <li>Check mint, freeze, LP, top holder, dev còn cầm</li>
+      <li>Bubble map và mức sập giá nếu cá mập xả</li>
+      <li>Tên KOL đang cầm, top 5 KOL</li>
+      <li>Bảng hot 3 chain, ảnh chia sẻ</li>
+      <li class="off">10 lượt soi mỗi ngày, watchlist 5 token</li>
+    </ul></div>
+    <div class="upc hot"><h4>Premium <b>$88<small>/tháng</small></b></h4><ul>
+      <li><b>Narrative X theo thời gian thực</b>: tóm tắt, KOL nào đang shill, bài nổi bật, cờ đỏ</li>
+      <li><b>Lãi lỗ và vốn từng KOL</b> trong token, ai đã chốt, ai còn cầm</li>
+      <li><b>Lịch sử dev đầy đủ</b>: token cũ, đỉnh tốt nhất, ví nạp tiền cho dev</li>
+      <li><b>Ví phụ của KOL</b> và từng nhóm ví liên kết trên bubble map</li>
+      <li><b>Full bảng top KOL</b> và cảnh báo khi KOL top 10 mua</li>
+      <li><b>Smart money</b>: toàn bộ token đang được gom, lệnh lớn bất thường</li>
+      <li><b>Cảnh báo Telegram</b>, soi và watchlist không giới hạn</li>
+    </ul></div>
+  </div>
+  <div class="upa">
+    <button type="button" class="btn primary big" id="upTrial">Dùng thử 24 giờ miễn phí</button>
+    <span class="mute small">Đã có mã Premium?</span>
+    <input class="in" id="upCode" placeholder="Nhập mã" spellcheck="false" autocomplete="off">
+    <button class="btn" value="redeem" type="submit">Kích hoạt</button>
+  </div>
+  <p class="small" id="upMsg" role="status"></p>
+  <div class="pay" id="upPay" hidden>
+    <h4>Thanh toán bằng USDC hoặc SOL trên Solana</h4>
+    <ol>
+      <li>Chuyển <b id="payUsd">$88</b> USDC (hoặc <b id="paySol">…</b> SOL) tới ví:</li>
+    </ol>
+    <div class="addr"><button type="button" id="payWallet" data-copy=""></button></div>
+    <ol start="2"><li>Dán mã giao dịch (signature) vào đây. Web tự kiểm tra trên chuỗi và mở Premium 30 ngày ngay.</li></ol>
+    <div class="g2"><input class="in" id="paySig" placeholder="Mã giao dịch, ví dụ 5h3k…" spellcheck="false" autocomplete="off"><button type="button" class="btn primary" id="payCheck">Xác nhận</button></div>
+    <p class="mute small">Chuyển nhiều tháng một lần thì được cộng đủ số tháng. Chỉ nhận giao dịch trong 3 ngày gần nhất.</p>
+  </div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Để sau</button></div>
+</form></dialog>
+
 <div id="toast" role="status"></div>
 <script src="js/exchanges.js"></script>
 <script src="js/kols-verified.js"></script>
 <script src="js/util.js"></script>
 <script src="js/api.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/verdict.js"></script>
 <script src="js/report.js"></script>

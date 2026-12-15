@@ -51,9 +51,10 @@ function renderTop(cands, msg) {
   const recent = {};
   (FEED.list || []).filter(x => x.side === 'buy').forEach(x => { if (!recent[x.maker]) recent[x.maker] = x; });
   const sc = v => v >= 70 ? 'var(--grn)' : v >= 50 ? 'var(--yel)' : 'var(--red)';
-  $('#topBody').innerHTML = rows.slice(0, 30).map((r, i) => {
+  const pro = PLAN.isPro();
+  $('#topBody').innerHTML = rows.slice(0, pro ? 30 : FREE_TOP + 4).map((r, i) => {
     const last = recent[r.addr], mine = S.kols.some(x => same(x.addr, r.addr));
-    return `<tr><td class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
+    return `<tr${!pro && i >= FREE_TOP ? ' class="lockrow" aria-hidden="true"' : ''}><td class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
       <td><div class="tk">${r.av ? `<img src="${esc(r.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(r.name)}</span>`}<div><b><a href="https://gmgn.ai/sol/address/${esc(r.addr)}" target="_blank" rel="noopener">${esc(r.name)}</a></b><small>${esc(short(r.addr))}${r.src === 'verified' ? ' · <span class="vf" title="Ví có nguồn công khai">✓ có nguồn</span>' : ''}</small></div></div></td>
       <td class="r"><b class="scb" style="--c:${sc(r.sc)}">${r.sc}</b></td>
       <td class="r"><b class="${r.pnl >= 0 ? 'up' : 'dn'}">${r.pnl >= 0 ? '+' : ''}${usd(r.pnl)}</b></td>
@@ -61,7 +62,7 @@ function renderTop(cands, msg) {
       <td class="r hide-s">${r.n}</td><td class="r hide-s">${r.x5 ? `<b style="color:var(--pink)">${r.x5}</b>` : '0'}</td><td class="r hide-s">${holdTxt(r.hold)}</td>
       <td class="hide-s">${last ? `<button type="button" class="tag hot" data-ca="${esc(last.base_address)}" style="border:0;cursor:pointer">${esc(last.base_token?.symbol || short(last.base_address))} · ${age(last.timestamp * 1000)}</button>` : '<span class="mute">–</span>'}</td>
       <td class="r">${mine ? '<span class="mute small">Đã theo dõi</span>' : `<button type="button" class="btn" data-follow="${esc(r.addr)}" data-name="${esc(r.name)}">+ Theo dõi</button>`}</td></tr>`;
-  }).join('');
+  }).join('') + (pro || rows.length <= FREE_TOP ? '' : `<tr class="lockcta"><td colspan="10"><b>🔒 Còn ${rows.length - FREE_TOP} KOL nữa trong bảng xếp hạng</b><br><small class="mute">Full bảng, sắp xếp theo lãi, winrate, số lệnh x5 và cảnh báo khi KOL top 10 mua</small><br><button type="button" class="btn" data-upgrade style="margin-top:8px;border-color:var(--yel);background:var(--yel);color:#0a0c1b">Mở Premium</button></td></tr>`);
 }
 $('#topBody').addEventListener('click', e => {
   const f = e.target.closest('[data-follow]');
@@ -88,23 +89,27 @@ function renderSmart() {
   const all = TOP.sm, f = TOP.smSide;
   const g = {};
   all.filter(x => x.side === 'buy' && Date.now() / 1000 - x.timestamp < 3600 && !SKIP_SYM.has((x.base_token?.symbol || '').toUpperCase())).forEach(x => { const k = x.base_address; const o = g[k] = g[k] || { sym: x.base_token?.symbol, logo: x.base_token?.logo, set: new Set(), usd: 0, c: x._c }; o.set.add(x.maker); o.usd += +x.amount_usd || 0; });
+  const pro = PLAN.isPro();
   const hot = Object.entries(g).sort((a, b) => b[1].set.size - a[1].set.size || b[1].usd - a[1].usd).slice(0, 10);
   const mx = Math.max(1, ...hot.map(h => h[1].set.size));
-  $('#smHot').innerHTML = hot.length ? hot.map(([a, v]) => `<button type="button" data-ca="${esc(a)}"><span class="tk">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(v.sym)}</span>`}<b>${esc(v.sym)}</b></span><span class="bar"><i style="width:${(v.set.size / mx * 100).toFixed(0)}%"></i></span><small><b>${v.set.size}</b> ví · ${usd(v.usd)}</small></button>`).join('') : '<p class="mute small">Chưa có token nào được smart money gom trong 1 giờ qua.</p>';
+  const hb = ([a, v]) => `<button type="button" data-ca="${esc(a)}"><span class="tk">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(v.sym)}</span>`}<b>${esc(v.sym)}</b></span><span class="bar"><i style="width:${(v.set.size / mx * 100).toFixed(0)}%"></i></span><small><b>${v.set.size}</b> ví · ${usd(v.usd)}</small></button>`;
+  $('#smHot').innerHTML = hot.length ? (pro || hot.length <= FREE_SM ? hot.map(hb).join('') : hot.slice(0, FREE_SM).map(hb).join('') + lockBox(hot.slice(FREE_SM).map(hb).join(''), `Còn ${hot.length - FREE_SM} token đang được gom`, 'Xem smart money đang gom gì trước khi giá chạy')) : '<p class="mute small">Chưa có token nào được smart money gom trong 1 giờ qua.</p>';
   const list = all.filter(x => f === 'all' || (f === 'buy' && x.side === 'buy') || (f === 'big' && x._mult >= 3)).slice(0, 60);
-  $('#smFeed').innerHTML = list.map(x => {
+  const fi = x => {
     const tags = (x.maker_info?.tags || []).filter(t => /smart|kol|renowned|sniper/.test(t)).slice(0, 2);
     const n = x.maker_info?.twitter_username ? '@' + x.maker_info.twitter_username : (x.maker_info?.name || short(x.maker));
     return `<div class="fi" data-ca="${esc(x.base_address)}"><span class="sd ${x.side === 'buy' ? 'b' : 's'}">${x.side === 'buy' ? 'MUA' : 'BÁN'}</span><div><b>${esc(n)}</b> <small>${x.side === 'buy' ? 'vào' : 'ra'} <b>${esc(x.base_token?.symbol || short(x.base_address))}</b> · ${esc(CH[x._c])}${tags.length ? ' · ' + tags.map(esc).join(', ') : ''}</small>${x._mult >= 3 ? `<span class="big">Gấp ${x._mult.toFixed(1)}× bình thường</span>` : ''}</div><div style="text-align:right"><b>${usd(x.amount_usd)}</b><br><small>${age(x.timestamp * 1000)} trước</small></div></div>`;
-  }).join('') || '<p class="mute small" style="padding:10px">Không có lệnh nào khớp bộ lọc.</p>';
+  };
+  const nBig = all.filter(x => x._mult >= 3).length, FREE_FEED = 8;
+  $('#smFeed').innerHTML = (pro || list.length <= FREE_FEED ? list.map(fi).join('') : list.slice(0, FREE_FEED).map(fi).join('') + lockBox(list.slice(FREE_FEED, FREE_FEED + 6).map(fi).join(''), `Còn ${list.length - FREE_FEED} lệnh${nBig ? `, trong đó ${nBig} lệnh lớn bất thường` : ''}`, 'Toàn bộ luồng lệnh smart money, lọc lệnh gấp 3 lần bình thường')) || '<p class="mute small" style="padding:10px">Không có lệnh nào khớp bộ lọc.</p>';
 }
-$('#smSide').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TOP.smSide = b.dataset.v; setSeg('#smSide', TOP.smSide); renderSmart(); });
+$('#smSide').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'big' && !PLAN.isPro()) return openUpgrade('Lọc lệnh lớn bất thường của smart money là tính năng Premium.'); TOP.smSide = b.dataset.v; setSeg('#smSide', TOP.smSide); renderSmart(); });
 ['#smHot', '#smFeed'].forEach(sel => $(sel).addEventListener('click', e => { const d = e.target.closest('[data-ca]'); if (d) check(d.dataset.ca); }));
 
 const SMSEEN = { first: true };
 function runSmartAlerts(all) {
   if (SMSEEN.first) { SMSEEN.first = false; return; }
-  if (AL.cfg.smart === false) return;
+  if (AL.cfg.smart === false || !PLAN.isPro()) return;
   const g = {};
   all.filter(x => x.side === 'buy' && Date.now() / 1000 - x.timestamp < 900).forEach(x => { (g[x.base_address] = g[x.base_address] || { sym: x.base_token?.symbol, set: new Set() }).set.add(x.maker); });
   for (const [ca, v] of Object.entries(g)) if (v.set.size >= 3) fire('sm:' + ca + ':' + Math.floor(Date.now() / 9e5), `${v.set.size} ví smart money cùng gom ${v.sym}`, 'trong 15 phút qua', ca);
