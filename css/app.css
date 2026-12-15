@@ -369,3 +369,4 @@ summary{cursor:pointer}
 .xp{display:grid;gap:4px;text-decoration:none;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .xp:hover{border-color:var(--pink)}
 .xp span{color:var(--ink)}
+.xp span,.kolrow small{overflow-wrap:anywhere}.xp span{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}

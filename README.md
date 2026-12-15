@@ -24,5 +24,5 @@ Cảnh báo chỉ chạy khi trang đang mở. Muốn nhận 24/7 cần một se
 ## Narrative trên X (tuỳ chọn)
 `api/narrative.js` đọc bài trên X về token và tóm tắt narrative. Đặt trong Vercel → Settings → Environment Variables rồi Redeploy:
 - `XAI_API_KEY`: key Grok tại https://console.x.ai (nguồn chính, dùng công cụ x_search). Tuỳ chọn `XAI_MODEL` (mặc định `grok-4.7`).
-- `TWITTERAPI_IO_KEY`: key tại https://twitterapi.io (dự phòng khi Grok lỗi, khoảng $0.15 cho 1.000 bài).
+- `TWITTERAPI_IO_KEY`: key tại https://twitterapi.io (dùng khi chưa có hoặc khi Grok lỗi). Có thể dán nhiều key, cách nhau bởi dấu phẩy, web tự xoay vòng.
 Kết quả mỗi token được cache 10 phút.

@@ -470,7 +470,10 @@ function xBlock(R) {
   }
   const st = x.stats || {};
   return `${head('twitterapi.io · ' + when)}
-    <div class="facts"><div><small>Bài 24 giờ qua</small><b>${num(st.posts24h || 0, 0)}</b></div><div><small>Người đăng khác nhau</small><b>${num(st.authors || 0, 0)}</b></div><div><small>Tổng lượt xem</small><b>${num(st.views || 0, 1)}</b></div><div><small>Bài mới nhất</small><b>${st.newest ? age(st.newest) + ' trước' : 'Không có'}</b></div></div>
+    ${x.summary ? `<p class="xsum">${esc(x.summary)}</p>` : ''}
+    <div class="tags">${(x.narrative || []).map(t => `<span class="tag hot">${esc(t)}</span>`).join('')}${x.buzz ? `<span class="tag">Độ bàn tán: ${esc(x.buzz)}</span>` : ''}</div>
+    ${(x.red_flags || []).length > 1 ? `<ul class="checks">${x.red_flags.slice(1).map(f => `<li class="b">${esc(f)}</li>`).join('')}</ul>` : ''}
+    <div class="facts"><div><small>Bài mỗi giờ</small><b>${st.perH != null ? st.perH : '–'}</b></div><div><small>Người đăng khác nhau</small><b>${num(st.authors || 0, 0)}</b></div><div><small>Bài có ghi CA</small><b>${num(st.withCa || 0, 0)}/${num(st.posts || 0, 0)}</b></div><div><small>Bài mới nhất</small><b>${st.newest ? age(st.newest) + ' trước' : 'Không có'}</b></div></div>
     ${kols ? `<p class="small"><b>Tài khoản lớn đang nhắc tới</b></p><div class="kl">${kols}</div>` : ''}
     ${posts ? `<div class="xps">${posts}</div>` : ''}`;
 }

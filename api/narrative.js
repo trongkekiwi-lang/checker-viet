@@ -1,6 +1,6 @@
 // Narrative mới nhất trên X cho một token.
 // Nguồn 1: xAI Grok (Responses API + công cụ x_search) — đọc bài trên X và tóm tắt. Biến môi trường: XAI_API_KEY (tuỳ chọn XAI_MODEL).
-// Nguồn 2 (dự phòng): twitterapi.io advanced search — lấy bài mới nhất, tự thống kê. Biến môi trường: TWITTERAPI_IO_KEY.
+// Nguồn 2 (dự phòng): twitterapi.io advanced search — lấy bài mới nhất, tự phân tích. Biến môi trường: TWITTERAPI_IO_KEY (nhiều key cách nhau bởi dấu phẩy).
 // Key chỉ nằm trên server. Kết quả được cache trên CDN của Vercel 10 phút để đỡ tốn tiền.
 
 const TTL = 600;
@@ -52,41 +52,7 @@ Tối đa 5 kols và 6 posts, ưu tiên bài mới và nhiều tương tác. N�
   return { source: 'grok', ...data, sources, usage: j.usage?.server_side_tool_usage_details || null };
 }
 
-async function viaTwitterApi({ ca, sym }) {
-  const key = process.env.TWITTERAPI_IO_KEY;
-  if (!key) return null;
-  const q = `(${ca}${sym && sym.length >= 2 ? ` OR $${sym}` : ''}) -filter:retweets`;
-  const u = new URL('https://api.twitterapi.io/twitter/tweet/advanced_search');
-  u.searchParams.set('query', q);
-  u.searchParams.set('queryType', 'Latest');
-  const tweets = [];
-  let cursor = '';
-  for (let page = 0; page < 3; page++) {               // tối đa ~60 bài, khoảng $0.01 mỗi lần soi
-    if (cursor) u.searchParams.set('cursor', cursor);
-    const r = await withTimeout(fetch(u, { headers: { 'X-API-Key': key } }), 15000);
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('twitterapi.io ' + r.status + ' ' + (j.msg || j.message || '').toString().slice(0, 120));
-    tweets.push(...(j.tweets || []));
-    if (!j.has_next_page || !j.next_cursor) break;
-    cursor = j.next_cursor;
-  }
-  const now = Date.now();
-  const rows = tweets.map(t => ({
-    handle: t.author?.userName || '', followers: +t.author?.followers || 0, blue: !!t.author?.isBlueVerified,
-    text: String(t.text || '').slice(0, 280), url: t.url || (t.author?.userName && t.id ? `https://x.com/${t.author.userName}/status/${t.id}` : ''),
-    t: Date.parse(t.createdAt) || 0, likes: +t.likeCount || 0, rts: +t.retweetCount || 0, views: +t.viewCount || 0,
-  }));
-  const d24 = rows.filter(x => now - x.t < 864e5);
-  const authors = new Set(rows.map(x => x.handle));
-  const big = [...new Map(rows.filter(x => x.followers >= 5000).sort((a, b) => b.followers - a.followers).map(x => [x.handle, x])).values()].slice(0, 6);
-  const top = rows.slice().sort((a, b) => (b.likes * 3 + b.rts * 5 + b.views / 100) - (a.likes * 3 + a.rts * 5 + a.views / 100)).slice(0, 6);
-  return {
-    source: 'twitterapi',
-    stats: { posts: rows.length, posts24h: d24.length, authors: authors.size, views: rows.reduce((s, x) => s + x.views, 0), likes: rows.reduce((s, x) => s + x.likes, 0), newest: rows[0]?.t || 0 },
-    kols: big.map(x => ({ handle: x.handle, followers: x.followers, gist: x.text.slice(0, 140) })),
-    posts: top,
-  };
-}
+const { viaTwitterApi } = require('./_twitter');
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');

@@ -99,6 +99,8 @@
       (xn.red_flags || []).slice(0, 1).forEach(f => bad('social', 'Trên X: ' + f, 20));
     } else if (xn?.ok && xn.source === 'twitterapi') {
       if (!(xn.stats?.posts24h > 0)) bad('social', 'Không có bài nào nhắc tới token trên X trong 24 giờ', 15);
+      else if (/cao/i.test(xn.buzz || '')) good('social', `X đang bàn tán ${xn.buzz} (${xn.stats.perH} bài mỗi giờ)`);
+      (xn.red_flags || []).slice(0, 1).forEach(f => bad('social', 'Trên X: ' + f, 18));
     }
         /* RugCheck: mạng ví insider (nhóm ví chuyển token qua lại) */
     const rc = R.rc;
