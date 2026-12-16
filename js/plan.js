@@ -102,6 +102,7 @@ function afterPlanChange() {
   if (RS.cur) { RS.cur.xn = undefined; loadNarrative(RS.cur, () => { if (RS.cur) renderReport(RS.cur); }); renderReport(RS.cur); }
   if (typeof renderTop === 'function') renderTop();
   if (typeof renderSmart === 'function') renderSmart();
+  if (typeof renderCallout === 'function' && CO.list.length) renderCallout();
   renderWL();
 }
 

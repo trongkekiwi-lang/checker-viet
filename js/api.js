@@ -21,7 +21,7 @@ const GMGN = {
   key: KEYS.gmgn || 'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d',
   host: 'https://openapi.gmgn.ai',
   // trọng số rate limit theo tài liệu GMGN; gói Free: 5 điểm/giây, tối đa 5
-  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/user/wallet_token_balance': 1, '/v1/market/token_top_traders': 5 },
+  W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/user/wallet_token_balance': 1, '/v1/callout/global': 3, '/v1/callout/get_record': 3, '/v1/market/token_top_traders': 5 },
   rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // chậm hơn mức 5/giây và đồng bộ theo X-RateLimit-Remaining để không bị phạt 30 giây
   q: [], busy: false, ok: null, banUntil: 0,
 };
@@ -32,10 +32,10 @@ const PROXY_OK = new Set(['/v1/market/rank', '/v1/user/kol', '/v1/user/smartmone
 GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = chưa thử
 const proxyUrl = (path, qs) => { const q = new URLSearchParams(qs); q.delete('timestamp'); q.delete('client_id'); q.set('p', path.replace('/v1/', '')); return '/api/gmgn?' + q; };
 /* prio: 0 = soi CA (ưu tiên), 1 = nền (bảng, luồng KOL) */
-function gm(path, params = {}, prio = 0) {
+function gm(path, params = {}, prio = 0, body = null) {
   if (gmBanned()) return Promise.reject(new Error('GMGN tạm khoá key tới ' + new Date(GMGN.banUntil).toLocaleTimeString('vi-VN')));
   return new Promise((res, rej) => {
-    GMGN.q.push({ path, params, prio, res, rej });
+    GMGN.q.push({ path, params, prio, res, rej, body });
     GMGN.q.sort((a, b) => a.prio - b.prio);
     gmPump();
   });
@@ -64,13 +64,13 @@ async function gmRun(job, w, tries = 0) {
   qs.set('client_id', crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   try {
     let r = null;
-    if (job.prio === 1 && GMGN.proxy !== false && PROXY_OK.has(job.path) && !KEYS.gmgn) {
+    if (!job.body && job.prio === 1 && GMGN.proxy !== false && PROXY_OK.has(job.path) && !KEYS.gmgn) {
       try {
         r = await fetch(proxyUrl(job.path, qs));
         if (!(r.headers.get('content-type') || '').includes('json')) { GMGN.proxy = false; r = null; } else if (r.status === 400 || r.status >= 500) r = null; else GMGN.proxy = true;
       } catch (e) { GMGN.proxy = false; r = null; }
     }
-    if (!r) r = await fetch(GMGN.host + job.path + '?' + qs, { headers: { 'X-APIKEY': GMGN.key } });
+    if (!r) r = await fetch(GMGN.host + job.path + '?' + qs, job.body ? { method: 'POST', headers: { 'X-APIKEY': GMGN.key, 'content-type': 'application/json' }, body: JSON.stringify(job.body) } : { headers: { 'X-APIKEY': GMGN.key } });
     const rem = r.headers.get('X-RateLimit-Remaining');
     if (rem !== null && isFinite(+rem)) { const now = Date.now(); GMGN.tokens = Math.min(GMGN.tokens + (now - GMGN.at) / 1000 * GMGN.rate, +rem); GMGN.at = now; }
     const j = await r.json().catch(() => ({}));

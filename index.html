@@ -19,6 +19,7 @@
       <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
       <a href="#top">Top KOL</a>
       <a href="#smart">Smart money</a>
+      <a href="#callout">Call out</a>
       <a href="#kol">Ví của tôi</a>
       <button type="button" id="openAl">🔔 Cảnh báo</button>
       <button type="button" id="openSet" aria-label="Cài đặt">⚙</button>
@@ -121,6 +122,22 @@
   </div>
 </section>
 
+<section id="callout" class="band coband">
+  <div class="wrap">
+    <div class="bhead"><div><h2>Call out</h2><p class="mute" style="margin:6px 0 0;max-width:640px">Ví công khai gọi kèo một token. Lúc gọi, giá và vốn hoá được chụp lại, sau đó theo dõi token đã x bao nhiêu kể từ lúc gọi, và người gọi còn cầm hàng hay đã bán.</p><div class="live" style="margin-top:10px"><i></i><span id="coTxt">Cuộn tới để tải</span></div></div>
+      <div class="ctrls"><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
+      <div class="seg" id="coTabs" role="group" aria-label="Lọc"><button type="button" data-v="all" aria-pressed="true">Mới nhất</button><button type="button" data-v="kol" aria-pressed="false">Chỉ KOL</button><button type="button" data-v="hold" aria-pressed="false">Còn cầm trên $100</button></div></div></div>
+    <div class="cogrid">
+      <div class="cofeed" id="coFeed"></div>
+      <aside class="coside">
+        <div class="card"><h3><span class="dot" style="background:var(--yel)"></span>Token đang được gọi nhiều</h3><div class="smhot" id="coHot"></div></div>
+        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span>Người gọi đang thắng</h3><p class="mute small" style="margin:0">Trung bình token x bao nhiêu từ lúc gọi, trong các call out vừa tải. Bấm để xem hồ sơ 30 ngày.</p><div class="cotop" id="coTop"></div></div>
+      </aside>
+    </div>
+    <p class="note">Nguồn: GMGN Call-out (gồm token Pump.fun, PumpSwap và các DEX khác). Call out là lời gọi công khai, không phải lệnh mua. Hãy soi CA trước khi vào.</p>
+  </div>
+</section>
+
 <section id="kol" class="kolband band">
   <div class="wrap">
     <div>
@@ -208,6 +225,8 @@
   <div class="row"><button class="btn" value="cancel" formnovalidate>Đóng</button><button class="btn primary" value="ok">Lưu</button></div>
 </form></dialog>
 
+<dialog id="dlgCo" class="wide"><form method="dialog"><div id="coRec"></div><div class="row"><button class="btn" value="cancel">Đóng</button></div></form></dialog>
+
 <dialog id="dlgShare" class="wide"><form method="dialog">
   <h3>Ảnh chia sẻ</h3>
   <div id="shareImg" class="shimg"></div>
@@ -277,5 +296,6 @@
 <script src="js/share.js"></script>
 <script src="js/app.js"></script>
 <script src="js/top.js"></script>
+<script src="js/callout.js"></script>
 </body>
 </html>
