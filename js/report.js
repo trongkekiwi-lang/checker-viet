@@ -26,6 +26,7 @@ async function check(raw) {
   const R = { ca, my, steps: {} }; RS.cur = R;
   let pairs = [];
   const kindP = isSol(ca) ? solKind(ca) : null;
+  if (isSol(ca) && typeof loadPfCoin === 'function') loadPfCoin(R, () => { if (my === scanId && R.P !== undefined) renderReport(R); });
   try { pairs = (await dsTokenPairs(ca)).filter(p => same(p.baseToken?.address, ca)); } catch (e) { R.dsErr = e.message; }
   if (my !== scanId) return;
   // không có pool: có thể là ví chứ không phải token
@@ -703,6 +704,7 @@ function cardSocial(R, V, m) {
     ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>` : ''}
     ${R.gi ? `<div class="facts"><div><small>X đổi tên</small><b>${(dv.twitter_name_change_history || []).length} lần</b></div><div><small>Dev xoá bài quảng bá</small><b>${val(dv.twitter_del_post_token_count, ' token')}</b></div><div><small>Logo trùng với</small><b>${val(gi.image_dup_count, ' token khác')}</b></div><div><small>Tài khoản X này gắn với</small><b>${val(dv.twitter_create_token_count, " token")}</b></div></div>` : gmWait(R, 'chỉ số cộng đồng')}
     ${xBlock(R)}
+    ${pfCoinBlock(R)}
     <ul class="checks">${checksFor(V, 'social')}</ul>
     <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">Bàn tán ${esc('$' + m.sym)} trên X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Ai đăng CA</a></div></div>`;
 }

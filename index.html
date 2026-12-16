@@ -125,16 +125,16 @@
 <section id="callout" class="band coband">
   <div class="wrap">
     <div class="bhead"><div><h2>Call out</h2><p class="mute" style="margin:6px 0 0;max-width:640px">Ví công khai gọi kèo một token. Lúc gọi, giá và vốn hoá được chụp lại, sau đó theo dõi token đã x bao nhiêu kể từ lúc gọi, và người gọi còn cầm hàng hay đã bán.</p><div class="live" style="margin-top:10px"><i></i><span id="coTxt">Cuộn tới để tải</span></div></div>
-      <div class="ctrls"><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
+      <div class="ctrls"><div class="seg" id="coSrc" role="group" aria-label="Nguồn" hidden><button type="button" data-v="auto" aria-pressed="true">Pump.fun</button><button type="button" data-v="gmgn" aria-pressed="false">GMGN</button></div><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
       <div class="seg" id="coTabs" role="group" aria-label="Lọc"><button type="button" data-v="all" aria-pressed="true">Mới nhất</button><button type="button" data-v="kol" aria-pressed="false">Chỉ KOL</button><button type="button" data-v="hold" aria-pressed="false">Còn cầm trên $100</button></div></div></div>
     <div class="cogrid">
       <div class="cofeed" id="coFeed"></div>
       <aside class="coside">
         <div class="card"><h3><span class="dot" style="background:var(--yel)"></span>Token đang được gọi nhiều</h3><div class="smhot" id="coHot"></div></div>
-        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span>Người gọi đang thắng</h3><p class="mute small" style="margin:0">Trung bình token x bao nhiêu từ lúc gọi, trong các call out vừa tải. Bấm để xem hồ sơ 30 ngày.</p><div class="cotop" id="coTop"></div></div>
+        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span><span id="coTopH">Người gọi đang thắng</span></h3><p class="mute small" style="margin:0">Trung bình token x bao nhiêu từ lúc gọi, trong các call out vừa tải. Bấm để xem hồ sơ 30 ngày.</p><div class="cotop" id="coTop"></div></div>
       </aside>
     </div>
-    <p class="note">Nguồn: GMGN Call-out (gồm token Pump.fun, PumpSwap và các DEX khác). Call out là lời gọi công khai, không phải lệnh mua. Hãy soi CA trước khi vào.</p>
+    <p class="note">Nguồn: API chính thức của Pump.fun (Callouts) khi đã cài key, GMGN Call-out cho bộ lọc KOL, người còn cầm hàng và làm dự phòng. Call out là lời gọi công khai, không phải lệnh mua. Hãy soi CA trước khi vào.</p>
   </div>
 </section>
 

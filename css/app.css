@@ -475,3 +475,4 @@ dialog.upd{max-width:820px}
 .cosum div{background:var(--soft);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
 .cosum small{color:var(--mute);font-size:12px}.cosum span{font-size:13px}.cosum .cmult{font-size:14px}
 .coside .smhot button{grid-template-columns:minmax(0,1fr) auto auto}
+.seg[hidden]{display:none}
