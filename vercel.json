@@ -1,5 +1,10 @@
 {
   "functions": {
-    "api/narrative.js": { "maxDuration": 60 }
+    "api/narrative.js": {
+      "maxDuration": 60
+    },
+    "api/xcall.js": {
+      "maxDuration": 60
+    }
   }
 }

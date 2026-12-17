@@ -108,4 +108,4 @@ async function viaTwitterApi({ ca, sym }) {
   return { source: 'twitterapi', ...analyze(rows, ca, sym), posts };
 }
 
-module.exports = { viaTwitterApi };
+module.exports = { viaTwitterApi, twFetch, twKeys };
