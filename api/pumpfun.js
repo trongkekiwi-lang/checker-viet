@@ -1,7 +1,7 @@
-// /api/pumpfun — đọc Callouts từ API chính thức của Pump.fun (https://api.pump.fun/v1, docs.pump.fun).
-// Key lấy miễn phí ở developers.pump.fun, đặt vào biến môi trường PUMPFUN_API_KEY trên Vercel.
-// Key chỉ nằm ở server: Pump.fun chặn mọi request có Origin trình duyệt của trang khác.
-// Chỉ có các route đọc dưới đây, kèm cache CDN để không vượt giới hạn 2 request/giây, 50.000/ngày.
+// /api/pumpfun — reads Callouts from Pump.fun's official API (https://api.pump.fun/v1, docs.pump.fun).
+// Free key from developers.pump.fun, set as PUMPFUN_API_KEY on Vercel.
+// Key stays server-side: Pump.fun blocks browser requests from other origins.
+// Read-only routes below, CDN cached to stay under 2 req/s and 50,000/day.
 const BASE = 'https://api.pump.fun/v1';
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const ID = /^[A-Za-z0-9_-]{6,64}$/;

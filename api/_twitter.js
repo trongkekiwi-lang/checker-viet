@@ -1,5 +1,5 @@
-// twitterapi.io: lấy bài mới nhất trên X về token rồi tự phân tích (không cần AI).
-// TWITTERAPI_IO_KEY có thể chứa nhiều key, cách nhau bởi dấu phẩy; key nào hết lượt thì chuyển key sau.
+// twitterapi.io: pull the latest X posts about a token and analyze them ourselves (no AI needed).
+// TWITTERAPI_IO_KEY can hold several comma-separated keys; when one runs dry we rotate to the next.
 
 const twKeys = () => String(process.env.TWITTERAPI_IO_KEY || '').split(/[\s,]+/).filter(Boolean);
 let twIdx = 0;
@@ -9,8 +9,8 @@ async function withTimeout(p, ms) {
   try { return await Promise.race([p, to]); } finally { clearTimeout(t); }
 }
 
-/* Gói free của twitterapi.io chỉ cho khoảng 1 lệnh / 5 giây mỗi key, nên mỗi trang dùng một key khác (xoay vòng).
- * Key bị 429 thì thử key sau; tất cả đều 429 thì đợi 5,5 giây rồi thử lại một lần. Key sai (401/403) bị bỏ qua. */
+/* twitterapi.io free tier allows about 1 call / 5s per key, so each page uses a different key (round robin).
+ * A 429 tries the next key; if all 429, wait 5.5s and retry once. Bad keys (401/403) are skipped. */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const badKeys = new Set();
 async function twFetch(u) {
@@ -29,7 +29,7 @@ async function twFetch(u) {
     }
     await sleep(5500);
   }
-  throw new Error(last || 'twitterapi.io: không có key dùng được');
+  throw new Error(last || 'twitterapi.io: no working key');
 }
 
 const STOP = new Set(("the a an and or to of in on for is are was it this that with be at by from as i you we they he she my your our just now will can not no so if but all up get got im its me more one out new what when who how why do does did has have had been than then them there their about into over very much like go going still buy sell ca mcap market cap solana sol pump fun pumpfun token coin crypto https http amp rt via dont lets x").split(' '));
@@ -62,22 +62,22 @@ function analyze(rows, ca, sym) {
   const pc = a => rows.length ? Math.round(a.length / rows.length * 100) : 0;
   const big = [...new Map(rows.filter(x => x.followers >= 5000 && !otherCa(x, ca)).sort((a, b) => b.followers - a.followers).map(x => [x.handle, x])).values()].slice(0, 5);
   const spanH = rows.length ? Math.max(0.25, (now - rows[rows.length - 1].t) / 36e5) : 0;
-  const perH = rows.length ? rows.length / spanH : 0;            // số bài mỗi giờ, ước từ khoảng thời gian của các bài lấy được
-  const buzz = d24.length === 0 ? 'không có' : perH < 0.3 ? 'thấp' : perH < 2 ? 'vừa' : perH < 12 ? 'cao' : 'rất cao';
-  const spanTxt = spanH < 1 ? Math.max(1, Math.round(spanH * 60)) + ' phút' : spanH < 48 ? Math.round(spanH) + ' giờ' : Math.round(spanH / 24) + ' ngày';
+  const perH = rows.length ? rows.length / spanH : 0;            // posts per hour, estimated from the time span of fetched posts
+  const buzz = d24.length === 0 ? 'dead' : perH < 0.3 ? 'low' : perH < 2 ? 'medium' : perH < 12 ? 'high' : 'very high';
+  const spanTxt = spanH < 1 ? Math.max(1, Math.round(spanH * 60)) + ' min' : spanH < 48 ? Math.round(spanH) + 'h' : Math.round(spanH / 24) + ' days';
   const parts = [];
-  if (!rows.length) parts.push(`Không tìm thấy bài nào nhắc tới $${sym} hay CA trên X gần đây.`);
+  if (!rows.length) parts.push(`Zero recent posts on X about $${sym} or the CA. Crickets.`);
   else {
-    parts.push(`${rows.length} bài gần nhất chỉ trong ${spanTxt} (khoảng ${perH >= 10 ? Math.round(perH) : perH.toFixed(1)} bài mỗi giờ), từ ${authors.size} tài khoản khác nhau, ${fmt(rows.reduce((t, x) => t + x.views, 0))} lượt xem.`);
-    if (words.length) parts.push(`Từ khoá hay gặp: ${words.slice(0, 5).join(', ')}.`);
-    if (brag.length) parts.push(`${pc(brag)}% bài là khoe lãi hoặc gọi kèo.`);
-    if (big.length) parts.push(`Tài khoản lớn nhất nhắc tới: @${big[0].handle} (${fmt(big[0].followers)} follow).`);
-    if (tagged.length) parts.push(`Hay được gắn thẻ: ${tagged.join(', ')}.`);
+    parts.push(`${rows.length} latest posts in just ${spanTxt} (about ${perH >= 10 ? Math.round(perH) : perH.toFixed(1)} posts an hour), from ${authors.size} different accounts, ${fmt(rows.reduce((t, x) => t + x.views, 0))} views.`);
+    if (words.length) parts.push(`Top keywords: ${words.slice(0, 5).join(', ')}.`);
+    if (brag.length) parts.push(`${pc(brag)}% of posts are PnL flexes or calls.`);
+    if (big.length) parts.push(`Biggest account talking about it: @${big[0].handle} (${fmt(big[0].followers)} followers).`);
+    if (tagged.length) parts.push(`Most tagged: ${tagged.join(', ')}.`);
   }
   const flags = [];
-  if (pc(shill) >= 25) flags.push(`${pc(shill)}% bài dùng ké $${sym} để quảng cáo token khác`);
-  if (pc(signal) >= 25) flags.push(`${pc(signal)}% bài đến từ kênh gọi kèo, nhóm VIP`);
-  if (rows.length >= 10 && authors.size / rows.length < 0.4) flags.push('Ít tài khoản đăng lặp lại nhiều lần, có thể là bot');
+  if (pc(shill) >= 25) flags.push(`${pc(shill)}% of posts piggyback $${sym} to shill other tokens`);
+  if (pc(signal) >= 25) flags.push(`${pc(signal)}% of posts come from call channels and VIP groups`);
+  if (rows.length >= 10 && authors.size / rows.length < 0.4) flags.push('A few accounts spamming the same thing, smells like bots');
   return {
     summary: parts.join(' '), narrative: words.slice(0, 5), buzz, red_flags: flags,
     stats: { perH: Math.round(perH * 10) / 10, posts: rows.length, posts24h: d24.length, posts1h: d1.length, authors: authors.size, views24, newest: rows[0]?.t || 0, withCa: rows.filter(x => x.text.includes(ca)).length, zh: pc(zh), brag: pc(brag), shill: pc(shill) },
@@ -91,7 +91,7 @@ async function viaTwitterApi({ ca, sym }) {
   u.searchParams.set('query', `(${ca}${sym && sym.length >= 2 ? ` OR $${sym}` : ''}) -filter:retweets`);
   u.searchParams.set('queryType', 'Latest');
   const tweets = [];
-  for (let page = 0; page < 3; page++) {               // tối đa ~60 bài (3 trang, mỗi trang một key), khoảng $0.01 mỗi lần soi
+  for (let page = 0; page < 3; page++) {               // up to ~60 posts (3 pages, one key each), about $0.01 per scan
     const j = await twFetch(u);
     tweets.push(...(j.tweets || []));
     if (!j.has_next_page || !j.next_cursor) break;

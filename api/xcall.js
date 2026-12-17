@@ -1,21 +1,21 @@
-// soi. Call out tự làm: đọc bài gọi kèo trên X (twitterapi.io), tách CA, rồi tính token đã x bao nhiêu từ lúc gọi.
-// Không cần nguồn call out của bên thứ ba:
-//   1. Bài trên X: tài khoản KOL (danh sách ví KOL của GMGN + ví công khai) và mọi bài có link pump.fun / dexscreener / gmgn / axiom
-//      với ít nhất vài lượt thích.
-//   2. CA: lấy từ chữ trong bài và từ link.
-//   3. Giá: DexScreener (giá và vốn hoá hiện tại), GeckoTerminal (nến 15 phút) để biết giá đúng lúc bài được đăng và đỉnh sau đó.
-// Kết quả được giữ trong bộ nhớ của hàm (lần sau chỉ hỏi X các bài mới) và trên CDN của Vercel vài phút.
-// Biến môi trường: TWITTERAPI_IO_KEY (bắt buộc), GMGN_API_KEY (không bắt buộc).
+// soi. home-made Call out: read call posts on X (twitterapi.io), extract CAs, then compute how many x since the call.
+// No third-party callout source needed:
+//   1. X posts: KOL accounts (GMGN KOL wallets + public wallets) and any post linking pump.fun / dexscreener / gmgn / axiom
+//      with at least a few likes.
+//   2. CA: from the post text and links.
+//   3. Price: DexScreener (current price and mcap), GeckoTerminal (15m candles) for the price at post time and the peak after.
+// Results live in the function memory (next run only asks X for new posts) and on Vercel's CDN for a few minutes.
+// Env: TWITTERAPI_IO_KEY (required), GMGN_API_KEY (optional).
 const crypto = require('crypto');
 const { twFetch, twKeys } = require('./_twitter.js');
 
 const DS = 'https://api.dexscreener.com';
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana/pools';
 const GMGN = 'https://openapi.gmgn.ai';
-const WINDOW = 7 * 864e5;            // giữ call trong 7 ngày
+const WINDOW = 7 * 864e5;            // keep calls for 7 days
 const B58 = /(?:^|[^1-9A-HJ-NP-Za-km-z])([1-9A-HJ-NP-Za-km-z]{32,44})(?![1-9A-HJ-NP-Za-km-z])/g;
 const SKIP = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
-// ví công khai của vài KOL, nguồn solana-alpha-tracker (MIT)
+// public wallets of a few KOLs, source solana-alpha-tracker (MIT)
 const KNOWN = { blknoiz06: ['AVAZvHLR2PcWpDf8BXY4rVxNHYRBytycHkcB5z5QNXYm'], cented7: ['CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o'], cupseyy: ['suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK', '2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f'], euris_jt: ['DfMxre4cKmvogbLrPigxmibVTTQDuzjdXojWzjCXXhzj'], orangie: ['96sErVjEN7LNJ6Uvj63bdRWZxNuBngj56fnT9biHLKBf', '26kZ9rg8Y5pd4j1tdT4cbT8BQRu5uDbXkaVs3L5QasHy'], frankdegods: ['CRVidEDtEUTYZisCxBZkpELzhQc9eauMLR3FWg74tReL'], moneymaykah: ['2CXbN6nuTTb4vCrtYM89SfQHMMKGPAW4mvFe6Ht4Yo6z'], latuche95: ['GJA1HEbxGnqBhBifH9uQauzXSB53to5rhDrzmKxhSU65'], thedefiape: ['ExKCuoAzJCgCVjU3CvNoL8vVrdESTWkx3ubj6rQXwQM4'] };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,10 +24,10 @@ async function getJ(u, opt = {}, ms = 12000) {
   try { const r = await fetch(u, { ...opt, signal: ac.signal }); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } finally { clearTimeout(t); }
 }
 
-/* bộ nhớ giữa các lần gọi khi hàm còn ấm */
+/* memory across calls while the function is warm */
 const MEM = global.__soiX || (global.__soiX = { tweets: new Map(), lastKol: 0, lastUrl: 0, roster: null, rosterAt: 0, candles: new Map(), ds: new Map(), px: new Map(), gtHold: 0 });
 
-/* danh sách KOL: handle → ví, từ luồng giao dịch KOL của GMGN cộng ví công khai */
+/* KOL roster: handle → wallets, from GMGN's KOL trade feed plus public wallets */
 async function roster() {
   if (MEM.roster && Date.now() - MEM.rosterAt < 36e5) return MEM.roster;
   const m = {}, fans = {};
@@ -42,15 +42,15 @@ async function roster() {
         (m[h] = m[h] || []).includes(x.maker) || m[h].push(x.maker);
         fans[h] = (fans[h] || 0) + 1;
       }
-    } catch (e) { /* GMGN lỗi thì dùng danh sách sẵn */ }
+    } catch (e) { /* GMGN down: use the built-in list */ }
   }
-  // KOL giao dịch nhiều nhất lên đầu để được hỏi X trước
+  // most active KOLs first so X gets asked about them first
   const order = Object.keys(m).sort((a, b) => (fans[b] || 0) - (fans[a] || 0) || (KNOWN[b] ? 1 : 0) - (KNOWN[a] ? 1 : 0));
   MEM.roster = { m, order }; MEM.rosterAt = Date.now();
   return MEM.roster;
 }
 
-/* CA trong một bài: chữ trong bài, link đã mở rộng */
+/* CAs in a post: text and expanded links */
 function extract(t) {
   const out = new Map();   // addr → 'token' | 'pair'
   const urls = ((t.entities && t.entities.urls) || []).map(u => u.expanded_url || u.url || '');
@@ -92,15 +92,15 @@ async function search(query, pages) {
   return out;
 }
 
-/* lấy bài mới từ X; lần đầu lấy 3 ngày, các lần sau chỉ lấy từ lần trước */
+/* fetch new X posts; first run covers 3 days, later runs only since the last one */
 async function refreshTweets(R) {
   const now = Math.floor(Date.now() / 1000), errs = [];
   const since = last => `since_time:${Math.max(last || 0, now - 3 * 86400) - 60}`;
-  // 1. bài của KOL trong danh sách (chia nhóm 14 tài khoản cho vừa độ dài câu tìm kiếm)
+  // 1. posts by roster KOLs (groups of 14 accounts to fit the query length)
   const hs = R.order.slice(0, 42);
   const kolJobs = [];
   for (let i = 0; i < hs.length; i += 14) kolJobs.push(`(${hs.slice(i, i + 14).map(h => 'from:' + h).join(' OR ')}) -filter:retweets ${since(MEM.lastKol)}`);
-  // 2. bài có link token, có người tương tác
+  // 2. posts with token links and real engagement
   const urlQ = `(url:pump.fun OR url:dexscreener.com OR url:gmgn.ai OR url:axiom.trade) min_faves:5 -filter:retweets ${since(MEM.lastUrl)}`;
   let ok = 0;
   for (const q of kolJobs) {
@@ -113,7 +113,7 @@ async function refreshTweets(R) {
   return errs;
 }
 
-/* DexScreener: thông tin token; địa chỉ là pool thì đổi sang token */
+/* DexScreener: token info; pool addresses get mapped to their token */
 async function resolve(addrs) {
   const need = addrs.filter(a => { const c = MEM.ds.get(a); return !c || Date.now() - c.at > 6e4; });
   const pairsOf = {};
@@ -129,12 +129,12 @@ async function resolve(addrs) {
     for (const a of chunk) if (pairsOf[a]) MEM.ds.set(a, { at: Date.now(), pairs: pairsOf[a] });
       else if (!MEM.ds.get(a)?.alias) MEM.ds.set(a, { at: Date.now(), none: true });
   }
-  // pool → token: đọc lại token đó
+  // pool → token: look that token up
   const alias = [...new Set(addrs.map(a => MEM.ds.get(a)?.alias).filter(Boolean))].filter(a => !MEM.ds.get(a)?.pairs);
   if (alias.length) await resolve(alias);
 }
 
-/* nến 15 phút của pool, giữ 10 phút. GeckoTerminal giới hạn chặt theo IP, nên giãn 2,5 giây và dừng ngay khi bị 429 */
+/* 15m pool candles, cached 10 min. GeckoTerminal rate-limits hard per IP, so space calls 2.5s and stop on 429 */
 let gtLast = 0;
 async function candles(pool) {
   const c = MEM.candles.get(pool);
@@ -157,31 +157,31 @@ function pickPool(pairs, tMs) {
   return { main, hist: before[0] || [...pairs].sort((a, b) => (a.pairCreatedAt || 0) - (b.pairCreatedAt || 0))[0] };
 }
 
-/* ước giá lúc gọi từ % thay đổi 5 phút và 1 giờ của DexScreener, chỉ cho call trong 1 giờ qua khi chưa có nến */
+/* estimate the call price from DexScreener 5m and 1h % change, only for calls in the last hour with no candles yet */
 function estimate(pair, tMs) {
-  const now = +pair.priceUsd, pc = pair.priceChange || {}, age = (Date.now() - tMs) / 6e4;   // phút
-  if (!(now > 0) || age > 60) return null;   // xa hơn 1 giờ thì nội suy sai nhiều, để nến lo
+  const now = +pair.priceUsd, pc = pair.priceChange || {}, age = (Date.now() - tMs) / 6e4;   // minutes
+  if (!(now > 0) || age > 60) return null;   // beyond 1h interpolation gets too wrong, leave it to candles
   const pts = [[0, now]];
   for (const [k, m] of [['m5', 5], ['h1', 60], ['h6', 360], ['h24', 1440]]) if (pc[k] != null && isFinite(+pc[k]) && +pc[k] > -100) pts.push([m, now / (1 + pc[k] / 100)]);
   if (pair.pairCreatedAt) { const life = (Date.now() - pair.pairCreatedAt) / 6e4; if (age > life) return null; }
   for (let i = 1; i < pts.length; i++) if (age <= pts[i][0]) { const [a0, p0] = pts[i - 1], [a1, p1] = pts[i]; return p0 + (p1 - p0) * (age - a0) / (a1 - a0); }
   return null;
 }
-/* giá lúc gọi, đỉnh sau khi gọi */
+/* price at the call, peak after the call */
 function priceAt(list, tMs) {
   if (!list.length) return null;
   const s = Math.floor(tMs / 1000);
   if (s < list[0][0]) return { p: list[0][1], early: true, peak: Math.max(...list.map(r => r[2])) };
   let i = list.findIndex(r => r[0] + 900 > s); if (i < 0) i = list.length - 1;
   const c = list[i];
-  // nến 15 phút: lấy giá mở nếu bài ở nửa đầu nến, giá đóng nếu ở nửa sau
+  // 15m candle: use open if the post is in the first half, close if in the second half
   const p = s - c[0] < 450 ? c[1] : c[4];
   let peak = 0; for (let j = i; j < list.length; j++) peak = Math.max(peak, list[j][2]);
   return { p, early: false, peak };
 }
 
 async function build() {
-  if (!twKeys().length) return { ok: false, configured: false, error: 'Chưa đặt TWITTERAPI_IO_KEY trên Vercel' };
+  if (!twKeys().length) return { ok: false, configured: false, error: 'TWITTERAPI_IO_KEY is not set on Vercel' };
   const T0 = Date.now(), dbg = (...a) => process.env.XDEBUG && console.log(Date.now() - T0, ...a);
   const R = await roster(); dbg('roster', R.order.length);
   const errs = await refreshTweets(R); dbg('tweets', MEM.tweets.size);
@@ -190,7 +190,7 @@ async function build() {
   await resolve(addrs); dbg('ds', addrs.length);
   const tokenOf = a => { const c = MEM.ds.get(a); return c?.pairs ? a : c?.alias && MEM.ds.get(c.alias)?.pairs ? c.alias : null; };
 
-  // một người gọi một token: giữ bài đầu tiên (lúc gọi), đếm số lần nhắc lại
+  // one caller per token: keep the first post (the call), count repeats
   const calls = new Map();
   for (const x of rows) for (const [a] of x.cas) {
     const ca = tokenOf(a); if (!ca) continue;
@@ -199,7 +199,7 @@ async function build() {
     if (c) { c.mentions++; continue; }
     calls.set(k, { ...x, ca, mentions: 1 });
   }
-  // bỏ các tài khoản chỉ dán CA hàng loạt (bot), bỏ token rác không có thanh khoản
+  // drop mass CA-pasting accounts (bots) and junk tokens with no liquidity
   const perHandle = {};
   for (const c of calls.values()) perHandle[c.handle] = (perHandle[c.handle] || 0) + 1;
   let L = [...calls.values()].filter(c => perHandle[c.handle] <= 25);
@@ -207,7 +207,7 @@ async function build() {
   L.sort((a, b) => b.t - a.t);
   L = L.slice(0, 160);
 
-  // giá lúc gọi: ưu tiên token có nhiều người gọi, tối đa 22 pool mới mỗi lần
+  // call price: tokens with the most callers first, a few new pools per run
   const pools = new Map();
   for (const c of L) { const { main, hist } = pickPool(MEM.ds.get(c.ca).pairs, c.t); c._main = main; c._hist = hist; pools.set(hist.pairAddress, (pools.get(hist.pairAddress) || 0) + 1); }
   const fresh = [...pools.entries()].filter(([p]) => !MEM.candles.has(p)).sort((a, b) => b[1] - a[1]).map(([p]) => p);
@@ -220,7 +220,7 @@ async function build() {
     const m = c._main, h = c._hist, now = +m.priceUsd || 0, mcNow = m.marketCap || m.fdv || 0;
     const key = c.id + ':' + c.ca, cl = MEM.candles.get(h.pairAddress)?.list || [];
     let at = cl.length ? priceAt(cl, c.t) : null;
-    if (at && at.p > 0) MEM.px.set(key, { p: at.p, early: at.early });                       // giá lúc gọi không đổi, giữ lại
+    if (at && at.p > 0) MEM.px.set(key, { p: at.p, early: at.early });                       // the call price never changes, keep it
     else if (MEM.px.has(key)) at = { ...MEM.px.get(key), peak: 0 };
     let est = false;
     if (!(at && at.p > 0)) { const e = estimate(m, c.t); if (e > 0) { at = { p: e, peak: 0 }; est = true; } }
@@ -236,7 +236,7 @@ async function build() {
     };
   });
 
-  // bảng xếp hạng người gọi trong 7 ngày (cần ít nhất 2 call có giá)
+  // 7d caller leaderboard (needs at least 2 priced calls)
   const by = {};
   for (const c of out) {
     if (c.x == null) continue;
@@ -249,7 +249,7 @@ async function build() {
   const board = Object.values(by).filter(b => b.n >= 2).map(b => {
     const hit2 = b.peaks.filter(p => p >= 2).length / b.n, alive = b.xs.filter(x => x >= 1).length / b.n;
     const avgPeak = b.peaks.reduce((s, v) => s + v, 0) / b.n;
-    // điểm: tỷ lệ chạm x2, hệ số đỉnh trung vị, tỷ lệ còn trên giá gọi, có thêm chút cho số lần gọi
+    // score: 2x hit rate, median peak, share still above call price, a little for call count
     const score = Math.round(Math.min(100, hit2 * 45 + Math.min(med(b.peaks), 10) / 10 * 25 + alive * 20 + Math.min(b.n, 10)));
     return { handle: b.handle, name: b.name, avatar: b.avatar, followers: b.followers, kol: b.kol, wallets: b.wallets, n: b.n, hit2, alive, avg_peak: avgPeak, med_peak: med(b.peaks), med_x: med(b.xs), best: b.best, score };
   }).sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 40);

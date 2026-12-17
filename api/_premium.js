@@ -1,6 +1,6 @@
-// Mã Premium: token ký HMAC, không cần cơ sở dữ liệu.
-// PREMIUM_SECRET: chuỗi bí mật bất kỳ (dài, ngẫu nhiên). Chưa đặt = mọi tính năng đều mở (chế độ chưa thu phí).
-// PREMIUM_CODES: danh sách mã bán cho khách, dạng "MA1:30,MA2:30" (mã:số ngày).
+// Premium codes: HMAC-signed tokens, no database needed.
+// PREMIUM_SECRET: any long random secret. Unset = every feature is open (no paywall).
+// PREMIUM_CODES: codes you sell, like "CODE1:30,CODE2:30" (code:days).
 const crypto = require('crypto');
 
 const enabled = () => !!process.env.PREMIUM_SECRET;
@@ -11,7 +11,7 @@ function issue(kind, days, id) {
   const body = b64(JSON.stringify({ k: kind, exp: Date.now() + days * 864e5, id: id || crypto.randomUUID().slice(0, 8) }));
   return `${body}.${sign(body)}`;
 }
-// token hết hạn đúng thời điểm exp (ms) cho trước: dùng cho thanh toán, dán lại cùng giao dịch không cộng thêm ngày
+// token expiring exactly at exp (ms): used for payments, re-pasting the same tx adds no days
 function issueUntil(kind, exp, id) {
   const body = b64(JSON.stringify({ k: kind, exp, id: id || crypto.randomUUID().slice(0, 8) }));
   return `${body}.${sign(body)}`;

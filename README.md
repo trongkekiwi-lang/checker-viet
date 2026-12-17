@@ -1,43 +1,44 @@
-# soi. — check KOL & memecoin
+# soi. — memecoin x-ray
 
-Dán CA để soi narrative, bubble map holder, KOL đang cầm (kèm lãi lỗ), điểm an toàn. Bảng memecoin hot Solana / BSC / Robinhood và luồng lệnh KOL trực tiếp.
+Paste a CA and see who really holds it: rug checks, holder bubble map, dev wallet and dev alts, KOL bags (with PnL), a 0–100 safety score. Live hot memecoins on Solana / BSC / Robinhood, KOL trade feed, smart money and a call-out tracker.
 
 ## Deploy (Vercel)
-1. Import repo này trên https://vercel.com/new
-2. Deploy (key GMGN đã có sẵn trong `js/api.js`, đổi trong nút ⚙ trên trang nếu cần)
+1. Import this repo at https://vercel.com/new
+2. Deploy (a GMGN key is built into `js/api.js`, swap it via the ⚙ button on the page if needed)
 
-Không có key GMGN trang vẫn chạy bằng DexScreener, GeckoTerminal, GoPlus và RPC công khai.
+Without a GMGN key the site still runs on DexScreener, GeckoTerminal, GoPlus, RugCheck and public RPC.
 
-## Cấu trúc
-- `index.html`: khung trang. `css/app.css`: giao diện tối.
-- `js/util.js`: tiện ích chung (DOM, định dạng số, lưu trữ).
-- `js/api.js`: mọi lời gọi mạng. GMGN gọi thẳng từ trình duyệt (GMGN cho phép CORS), có hàng đợi ưu tiên và rate limit đồng bộ theo `X-RateLimit-Remaining`; nếu GMGN khoá key tạm thời, trang tự chuyển sang DexScreener + GoPlus.
-- `js/engine.js`: lõi phân tích holder thuần. Gộp ví thành người chơi (nguồn tiền 3 bước, chuyển token, pack), mức sập giá 1-(R/(R+q))², điểm 0–100, dự phóng rug, ví phụ KOL. Ý tưởng từ crawlscan và aiagentzoo (MIT).
-- `js/verdict.js`: gộp tín hiệu 6 mảng (hợp đồng, giao dịch, người cầm, dev, cộng đồng, KOL) thành kết luận xanh/vàng/đỏ + 3 lý do.
-- `js/report.js`: soi một CA và vẽ báo cáo. `js/share.js`: ảnh chia sẻ 1200×675.
-- `js/app.js`: bảng hot, luồng KOL, watchlist, cảnh báo (trình duyệt + Telegram), danh sách KOL.
-- `js/exchanges.js`: danh sách ví sàn Solana (nguồn aiagentzoo, MIT).
-- `api/gmgn.js`: proxy chỉ-đọc cũ, không còn bắt buộc.
+## Layout
+- `index.html`: page shell. `css/app.css`: dark theme.
+- `js/util.js`: shared helpers (DOM, number formatting, storage).
+- `js/api.js`: every network call. GMGN is called from the browser (GMGN allows CORS) with a priority queue and a rate limit synced to `X-RateLimit-Remaining`; if GMGN rate-limits the key, the page falls back to DexScreener + GoPlus + RugCheck.
+- `js/engine.js`: pure holder analysis. Clusters wallets into players (3-hop funding, token transfers, packs), dump impact 1-(R/(R+q))², 0–100 score, rug projection, KOL side wallets. Ideas from crawlscan and aiagentzoo (MIT).
+- `js/forensics.js`: per-wallet onchain read: dev camp %, dev alts, holder classes, twin wallets, slow dumpers, wash trading.
+- `js/verdict.js`: folds signals (contract, trading, holders, dev, community, KOLs) into a green / yellow / red verdict + top 3 reasons.
+- `js/report.js`: x-rays a CA and renders the report. `js/share.js`: 1200×675 share card. `js/wallet.js`: wallet x-ray.
+- `js/app.js`: hot board, KOL feed, watchlist, alerts (browser + Telegram), KOL list. `js/top.js`: top KOLs and smart money. `js/callout.js`: call-out tracker.
+- `js/exchanges.js`: Solana CEX wallet list (source aiagentzoo, MIT).
+- `api/*.js`: Vercel functions (GMGN proxy, X narrative, X call-outs, payments, Premium).
 
-Cảnh báo chỉ chạy khi trang đang mở. Muốn nhận 24/7 cần một server hoặc cron riêng.
+Alerts only run while the page is open. 24/7 alerts need a separate server or cron.
 
-## Narrative trên X (tuỳ chọn)
-`api/narrative.js` đọc bài trên X về token và tóm tắt narrative. Đặt trong Vercel → Settings → Environment Variables rồi Redeploy:
-- `XAI_API_KEY`: key Grok tại https://console.x.ai (nguồn chính, dùng công cụ x_search). Tuỳ chọn `XAI_MODEL` (mặc định `grok-4.7`).
-- `TWITTERAPI_IO_KEY`: key tại https://twitterapi.io (dùng khi chưa có hoặc khi Grok lỗi). Có thể dán nhiều key, cách nhau bởi dấu phẩy, web tự xoay vòng.
-Kết quả mỗi token được cache 10 phút.
+## X narrative and call-outs (optional)
+Set these in Vercel → Settings → Environment Variables, then Redeploy:
+- `XAI_API_KEY`: Grok key from https://console.x.ai (main narrative source, uses x_search). Optional `XAI_MODEL`.
+- `TWITTERAPI_IO_KEY`: key(s) from https://twitterapi.io. Several keys can be comma-separated, the site rotates them. Powers the "From X" call-out tracker and is the narrative backup.
+- `PUMPFUN_API_KEY`: optional, official Pump.fun API key for Pump.fun call-outs.
 
-## Gói Thường và Premium ($88/tháng)
+## Free and Premium ($88/month)
 
-Chưa đặt `PREMIUM_SECRET` thì mọi tính năng đều mở (chưa thu phí). Muốn bắt đầu thu phí, vào Vercel → Settings → Environment Variables:
+Without `PREMIUM_SECRET` every feature is open (no paywall). To start charging, go to Vercel → Settings → Environment Variables:
 
-| Biến | Giá trị |
+| Variable | Value |
 |---|---|
-| `PREMIUM_SECRET` | chuỗi ngẫu nhiên dài, giữ bí mật (đổi chuỗi này là mọi token cũ mất hiệu lực) |
-| `PAY_WALLET` | ví Solana nhận USDC/SOL |
-| `PAY_USD` | giá mỗi tháng, mặc định 88 |
-| `PREMIUM_CODES` | không bắt buộc: mã tặng hoặc bán tay, dạng `MA1:30,MA2:7` (mã:số ngày) |
+| `PREMIUM_SECRET` | long random secret (changing it invalidates every old token) |
+| `PAY_WALLET` | Solana wallet receiving USDC/SOL |
+| `PAY_USD` | price per month, default 88 |
+| `PREMIUM_CODES` | optional: gift or manual codes, like `CODE1:30,CODE2:7` (code:days) |
 
-Thanh toán: khách chuyển USDC hoặc SOL tới `PAY_WALLET`, dán mã giao dịch, `/api/pay` đọc giao dịch trên chuỗi và cấp token Premium hết hạn đúng 30 ngày sau giờ giao dịch (chuyển nhiều tháng thì cộng đủ tháng). Không cần cơ sở dữ liệu.
+Payments: the user sends USDC or SOL to `PAY_WALLET` and pastes the tx signature; `/api/pay` reads the tx onchain and issues a Premium token that expires exactly 30 days after the tx (paying for several months adds every month). No database needed.
 
-Narrative X đầy đủ được khoá ở server (người dùng thường chỉ nhận bản hé lộ). Các phần khác khoá ở giao diện.
+The full X narrative is locked server-side (free users only get a teaser). Everything else is locked in the UI.

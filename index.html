@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Soi kèo memecoin</title>
-<meta name="description" content="Dán CA để soi narrative, bubble map holder và KOL đang cầm. Bảng memecoin hot Solana, BSC, Robinhood cập nhật liên tục.">
+<title>soi. | memecoin x-ray</title>
+<meta name="description" content="Paste a CA, see who really holds it: rug checks, holder bubble map, dev wallets, KOL bags. Live hot memecoins on Solana, BSC and Robinhood.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,34 +15,34 @@
   <div class="wrap">
     <a class="logo" href="#"><i></i>soi.</a>
     <div class="links">
-      <a href="#board">Bảng hot</a>
+      <a href="#board">Hot board</a>
       <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
       <a href="#top">Top KOL</a>
       <a href="#smart">Smart money</a>
       <a href="#callout">Call out</a>
-      <a href="#kol">Ví của tôi</a>
-      <button type="button" id="openAl">🔔 Cảnh báo</button>
-      <button type="button" id="openSet" aria-label="Cài đặt">⚙</button>
+      <a href="#kol">My wallets</a>
+      <button type="button" id="openAl">🔔 Alerts</button>
+      <button type="button" id="openSet" aria-label="Settings">⚙</button>
       <button type="button" id="planBtn" hidden>Premium</button>
     </div>
   </div>
 </nav>
 
-<div class="tick" aria-label="Giá token hot"><div class="tr" id="tick"><span style="padding-left:16px;opacity:.6">Đang tải giá…</span></div></div>
+<div class="tick" aria-label="Hot token prices"><div class="tr" id="tick"><span style="padding-left:16px;opacity:.6">Loading prices…</span></div></div>
 <header class="hero">
   <div class="wrap">
     <div>
-      <h1 id="h1">Dán CA.<br>Soi tận đáy ví.</h1>
-      <p class="lead">Một màn hình trả lời 4 câu: có bị rug không, ai thật sự cầm, KOL nào đang vào, và có nên mua không. Solana, BSC, Robinhood chain.</p>
+      <h1 id="h1">Paste the CA.<br>X-ray every bag.</h1>
+      <p class="lead">One screen, four answers: is it a rug, who actually holds it, which KOLs are aping, and should you ape too. Solana, BSC, Robinhood chain.</p>
       <form class="ca" id="caForm" autocomplete="off">
-        <input id="caIn" placeholder="Dán CA token hoặc địa chỉ ví…" aria-label="Contract address hoặc ví" spellcheck="false">
+        <input id="caIn" placeholder="Paste a token CA or a wallet…" aria-label="Contract address or wallet" spellcheck="false">
         <button type="submit">Soi</button>
       </form>
       <div class="chips" id="recent"></div>
     </div>
     <svg id="heroArt" viewBox="0 0 520 420" aria-hidden="true"></svg>
   </div>
-  <svg class="sticker" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="cp" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs><circle cx="50" cy="50" r="48" fill="#ffd60a" stroke="#0f1130" stroke-width="3"/><text font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#0f1130" letter-spacing="1.5"><textPath href="#cp" textLength="236">DYOR · NOT FINANCIAL ADVICE · SOI KỸ ·</textPath></text><circle cx="50" cy="50" r="13" fill="#ff3d8b" stroke="#0f1130" stroke-width="3"/></svg>
+  <svg class="sticker" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="cp" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs><circle cx="50" cy="50" r="48" fill="#ffd60a" stroke="#0f1130" stroke-width="3"/><text font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#0f1130" letter-spacing="1.5"><textPath href="#cp" textLength="236">DYOR · NOT FINANCIAL ADVICE · NGMI? ·</textPath></text><circle cx="50" cy="50" r="13" fill="#ff3d8b" stroke="#0f1130" stroke-width="3"/></svg>
 </header>
 
 <section id="report" class="band" hidden>
@@ -53,233 +53,233 @@
   <div class="wrap">
     <div class="bhead">
       <div>
-        <h2>Memecoin đang nóng</h2>
-        <div class="live" style="margin-top:10px"><i></i><span id="liveTxt">Đang tải…</span></div>
+        <h2>What's pumping</h2>
+        <div class="live" style="margin-top:10px"><i></i><span id="liveTxt">Loading…</span></div>
       </div>
       <div class="ctrls">
-        <div class="seg" id="chainSeg" role="group" aria-label="Chuỗi">
-          <button type="button" data-v="all" aria-pressed="true">Tất cả</button>
+        <div class="seg" id="chainSeg" role="group" aria-label="Chain">
+          <button type="button" data-v="all" aria-pressed="true">All</button>
           <button type="button" data-v="solana" aria-pressed="false">Solana</button>
           <button type="button" data-v="bsc" aria-pressed="false">BSC</button>
           <button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button>
         </div>
-        <div class="seg" id="tfSeg" role="group" aria-label="Khung thời gian">
+        <div class="seg" id="tfSeg" role="group" aria-label="Timeframe">
           <button type="button" data-v="m5" aria-pressed="false">5p</button>
           <button type="button" data-v="h1" aria-pressed="false">1h</button>
           <button type="button" data-v="h6" aria-pressed="false">6h</button>
           <button type="button" data-v="h24" aria-pressed="true">24h</button>
         </div>
-        <select id="sortSel" aria-label="Sắp xếp">
-          <option value="vol">Volume cao nhất</option>
-          <option value="chg">Tăng mạnh nhất</option>
-          <option value="txn">Nhiều lệnh nhất</option>
-          <option value="mc">Vốn hoá lớn nhất</option>
-          <option value="new">Mới nhất</option>
-          <option value="kol">Nhiều KOL nhất</option>
+        <select id="sortSel" aria-label="Sort">
+          <option value="vol">Top volume</option>
+          <option value="chg">Biggest pumps</option>
+          <option value="txn">Most txns</option>
+          <option value="mc">Biggest mcap</option>
+          <option value="new">Fresh launches</option>
+          <option value="kol">Most KOLs in</option>
         </select>
       </div>
     </div>
-    <div class="metas" id="metas" aria-label="Narrative đang lên"></div>
+    <div class="metas" id="metas" aria-label="Trending narratives"></div>
     <div class="scroll">
       <table>
-        <thead><tr><th>#</th><th>Token</th><th>Chuỗi</th><th class="r">Giá</th><th class="r" id="thChg">24h</th><th class="r" id="thVol">Vol 24h</th><th class="r hide-s">Mua / bán</th><th class="r">Vốn hoá</th><th class="r hide-s">Thanh khoản</th><th class="r hide-s">Tuổi</th><th class="r gmc">KOL</th><th class="r gmc hide-s">Smart</th></tr></thead>
+        <thead><tr><th>#</th><th>Token</th><th>Chain</th><th class="r">Price</th><th class="r" id="thChg">24h</th><th class="r" id="thVol">Vol 24h</th><th class="r hide-s">Buys / sells</th><th class="r">MCap</th><th class="r hide-s">Liquidity</th><th class="r hide-s">Age</th><th class="r gmc">KOL</th><th class="r gmc hide-s">Smart</th></tr></thead>
         <tbody id="hotBody"></tbody>
       </table>
     </div>
-    <p class="note" id="srcNote">Nguồn: token đang trending trên GeckoTerminal và token được boost hoặc cập nhật profile trên DexScreener, số liệu giá lấy từ DexScreener. Tự làm mới mỗi 20 giây. Bấm một dòng để soi token đó.</p>
+    <p class="note" id="srcNote">Source: trending tokens on GeckoTerminal plus boosted or freshly updated profiles on DexScreener, prices from DexScreener. Refreshes every 20s. Tap a row to x-ray that token.</p>
   </div>
 </section>
 
 <section id="watch" class="band">
   <div class="wrap">
-    <div class="bhead"><div><h2>Watchlist</h2><p class="mute" style="margin:8px 0 0">Giá cập nhật mỗi 30 giây. Bật cảnh báo để biết ngay khi KOL mua token trong danh sách này.</p></div>
-      <button type="button" class="btn" onclick="document.getElementById('openAl').click()">🔔 Cài cảnh báo</button></div>
+    <div class="bhead"><div><h2>Watchlist</h2><p class="mute" style="margin:8px 0 0">Prices refresh every 30s. Turn on alerts to get pinged the second a KOL apes into anything on this list.</p></div>
+      <button type="button" class="btn" onclick="document.getElementById('openAl').click()">🔔 Set alerts</button></div>
     <div class="wl" id="wlBody"></div>
   </div>
 </section>
 
 <section id="top" class="band">
   <div class="wrap">
-    <div class="bhead"><div><h2>Top KOL đánh tốt</h2><div class="live" style="margin-top:10px"><i></i><span id="topTxt">Đang chấm điểm KOL</span></div></div>
-      <div class="ctrls"><div class="seg" id="topSort" role="group" aria-label="Xếp theo"><button type="button" data-v="score" aria-pressed="true">Điểm</button><button type="button" data-v="pnl" aria-pressed="false">Lãi 7 ngày</button><button type="button" data-v="win" aria-pressed="false">Winrate</button><button type="button" data-v="x5" aria-pressed="false">Kèo x5</button></div></div></div>
+    <div class="bhead"><div><h2>KOLs actually printing</h2><div class="live" style="margin-top:10px"><i></i><span id="topTxt">Scoring KOLs</span></div></div>
+      <div class="ctrls"><div class="seg" id="topSort" role="group" aria-label="Sort by"><button type="button" data-v="score" aria-pressed="true">Score</button><button type="button" data-v="pnl" aria-pressed="false">7d PnL</button><button type="button" data-v="win" aria-pressed="false">Winrate</button><button type="button" data-v="x5" aria-pressed="false">5x plays</button></div></div></div>
     <div class="scroll"><table class="toptb">
-      <thead><tr><th>#</th><th>KOL</th><th class="r">Điểm</th><th class="r">Lãi 7 ngày</th><th class="r">Winrate</th><th class="r hide-s">Số kèo</th><th class="r hide-s">Kèo x5+</th><th class="r hide-s">Giữ TB</th><th class="hide-s">Vừa vào</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>KOL</th><th class="r">Score</th><th class="r">7d PnL</th><th class="r">Winrate</th><th class="r hide-s">Plays</th><th class="r hide-s">5x+ plays</th><th class="r hide-s">Avg hold</th><th class="hide-s">Just aped</th><th></th></tr></thead>
       <tbody id="topBody"></tbody>
     </table></div>
-    <p class="note">Ứng viên: 38 ví KOL có nguồn công khai (danh sách của solana-alpha-tracker) và KOL đang giao dịch trên GMGN. Điểm = lãi đã chốt 7 ngày, winrate và số kèo x5, trừ điểm nếu đánh quá ít kèo. Chấm lại mỗi giờ. Bấm một KOL để xem ví trên GMGN, bấm token để soi.</p>
+    <p class="note">Pool: 38 KOL wallets with public sources (solana-alpha-tracker list) plus KOLs trading on GMGN. Score = 7d realized PnL, winrate and 5x plays, minus points for barely trading. Re-scored hourly. Tap a KOL to open the wallet on GMGN, tap a token to x-ray it.</p>
   </div>
 </section>
 
 <section id="smart" class="band smartband">
   <div class="wrap">
-    <div class="bhead"><div><h2>Smart money đang làm gì</h2><div class="live" style="margin-top:10px"><i></i><span id="smTxt">Đang tải</span></div></div>
-      <div class="seg" id="smSide" role="group" aria-label="Lọc"><button type="button" data-v="all" aria-pressed="true">Tất cả</button><button type="button" data-v="buy" aria-pressed="false">Chỉ mua</button><button type="button" data-v="big" aria-pressed="false">Lệnh lớn bất thường</button></div></div>
+    <div class="bhead"><div><h2>What smart money is doing</h2><div class="live" style="margin-top:10px"><i></i><span id="smTxt">Loading</span></div></div>
+      <div class="seg" id="smSide" role="group" aria-label="Filter"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="buy" aria-pressed="false">Buys only</button><button type="button" data-v="big" aria-pressed="false">Unusual size</button></div></div>
     <div class="smgrid">
-      <div class="card"><h3><span class="dot" style="background:var(--grn)"></span>Token smart money gom 1 giờ qua</h3><div class="smhot" id="smHot"></div></div>
+      <div class="card"><h3><span class="dot" style="background:var(--grn)"></span>Smart money bags, last 1h</h3><div class="smhot" id="smHot"></div></div>
       <div class="feed" style="box-shadow:8px 8px 0 var(--grn)"><div class="fl" id="smFeed"></div></div>
     </div>
-    <p class="note">Ví smart money do GMGN gắn nhãn (smart degen, ví đánh lời đều). “Lệnh lớn bất thường” là lệnh gấp 3 lần quy mô vào lệnh trung bình của ví đó, ý tưởng từ solana-alpha-tracker.</p>
+    <p class="note">Smart money wallets are tagged by GMGN (smart degens, wallets that print consistently). "Unusual size" = a buy 3x bigger than that wallet's usual size, idea from solana-alpha-tracker.</p>
   </div>
 </section>
 
 <section id="callout" class="band coband">
   <div class="wrap">
-    <div class="bhead"><div><h2>Call out</h2><p class="mute" style="margin:6px 0 0;max-width:640px">Ví công khai gọi kèo một token. Lúc gọi, giá và vốn hoá được chụp lại, sau đó theo dõi token đã x bao nhiêu kể từ lúc gọi, và người gọi còn cầm hàng hay đã bán.</p><div class="live" style="margin-top:10px"><i></i><span id="coTxt">Cuộn tới để tải</span></div></div>
-      <div class="ctrls"><div class="seg" id="coSrc" role="group" aria-label="Nguồn" hidden><button type="button" data-v="x" aria-pressed="true">Từ X</button><button type="button" data-v="auto" aria-pressed="false" hidden>Pump.fun</button><button type="button" data-v="gmgn" aria-pressed="false">GMGN</button></div><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
-      <div class="seg" id="coTabs" role="group" aria-label="Lọc"><button type="button" data-v="all" aria-pressed="true">Mới nhất</button><button type="button" data-v="kol" aria-pressed="false">Chỉ KOL</button><button type="button" data-v="hold" aria-pressed="false">Còn cầm trên $100</button></div></div></div>
+    <div class="bhead"><div><h2>Call out</h2><p class="mute" style="margin:6px 0 0;max-width:640px">Someone calls a token. We snapshot the price and mcap at the call, then track how many x it did since, and whether the caller is still holding or already dumped on you.</p><div class="live" style="margin-top:10px"><i></i><span id="coTxt">Scroll here to load</span></div></div>
+      <div class="ctrls"><div class="seg" id="coSrc" role="group" aria-label="Source" hidden><button type="button" data-v="x" aria-pressed="true">From X</button><button type="button" data-v="auto" aria-pressed="false" hidden>Pump.fun</button><button type="button" data-v="gmgn" aria-pressed="false">GMGN</button></div><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
+      <div class="seg" id="coTabs" role="group" aria-label="Filter"><button type="button" data-v="all" aria-pressed="true">Latest</button><button type="button" data-v="kol" aria-pressed="false">KOLs only</button><button type="button" data-v="hold" aria-pressed="false">Still holding $100+</button></div></div></div>
     <div class="cogrid">
       <div class="cofeed" id="coFeed"></div>
       <aside class="coside">
-        <div class="card"><h3><span class="dot" style="background:var(--yel)"></span>Token đang được gọi nhiều</h3><div class="smhot" id="coHot"></div></div>
-        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span><span id="coTopH">Người gọi đang thắng</span></h3><p class="mute small" style="margin:0">Trung bình token x bao nhiêu từ lúc gọi, trong các call out vừa tải. Bấm để xem hồ sơ 30 ngày.</p><div class="cotop" id="coTop"></div></div>
+        <div class="card"><h3><span class="dot" style="background:var(--yel)"></span>Most called tokens</h3><div class="smhot" id="coHot"></div></div>
+        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span><span id="coTopH">Callers who are cooking</span></h3><p class="mute small" style="margin:0">Average x since the call, across the calls loaded. Tap to see the 30d track record.</p><div class="cotop" id="coTop"></div></div>
       </aside>
     </div>
-    <p class="note">Nguồn "Từ X": soi. tự đọc bài gọi kèo có CA trên X của KOL và các tài khoản có tương tác, lấy giá lúc đăng bài từ nến GeckoTerminal, ghép ví onchain của KOL để xem họ mua trước khi gọi hay đã xả. GMGN Call-out chạy song song. Call out là lời gọi công khai, không phải lệnh mua. Hãy soi CA trước khi vào.</p>
+    <p class="note">"From X" source: soi. reads posts with a CA from KOLs and accounts with real engagement, pulls the price at post time from GeckoTerminal candles, and matches KOL onchain wallets to see if they bought before calling or already dumped. GMGN Call-out runs alongside. A call is a public shill, not a buy signal. X-ray the CA before you ape.</p>
   </div>
 </section>
 
 <section id="kol" class="kolband band">
   <div class="wrap">
     <div>
-      <h2>Ví KOL bạn theo dõi</h2>
-      <p>Thêm ví của các KOL bạn muốn soi. Mỗi lần dán CA, trang tự kiểm tra từng ví đang cầm bao nhiêu token đó, và ghi lại kèo nào KOL đã có mặt.</p>
-      <p>Danh sách lưu trong trình duyệt của bạn. Xuất ra để mang sang máy khác.</p>
+      <h2>KOL wallets you track</h2>
+      <p>Add the KOL wallets you want to stalk. Every time you paste a CA, we check how much of it each wallet holds and log which plays they were in.</p>
+      <p>The list lives in your browser. Export it to take it to another device.</p>
       <div class="row" style="justify-content:flex-start;margin-top:18px">
-        <button type="button" class="btn primary" id="addKol">Thêm ví KOL</button>
-        <button type="button" class="btn" id="bulkKol">Dán cả danh sách</button>
-        <button type="button" class="btn" id="gmKol">Lấy KOL từ GMGN</button>
-        <button type="button" class="btn" id="expKol">Sao chép danh sách</button>
+        <button type="button" class="btn primary" id="addKol">Add KOL wallet</button>
+        <button type="button" class="btn" id="bulkKol">Paste a whole list</button>
+        <button type="button" class="btn" id="gmKol">Pull KOLs from GMGN</button>
+        <button type="button" class="btn" id="expKol">Copy list</button>
       </div>
     </div>
     <div class="kbox">
       <div class="scroll"><table>
-        <thead><tr><th>KOL</th><th>Chuỗi</th><th>Ví</th><th class="r">Kèo đã gặp</th><th></th></tr></thead>
+        <thead><tr><th>KOL</th><th>Chain</th><th>Wallet</th><th class="r">Plays seen</th><th></th></tr></thead>
         <tbody id="kolBody"></tbody>
       </table></div>
     </div>
     <div class="feed" id="feedBox" hidden>
-      <h3>KOL vừa vào lệnh <span class="live" style="color:#a3a5c7"><i></i><span id="feedTxt">Đang tải</span></span></h3>
+      <h3>KOLs aping right now <span class="live" style="color:#a3a5c7"><i></i><span id="feedTxt">Loading</span></span></h3>
       <div class="hotk" id="hotk"></div>
       <div class="fl" id="feed"></div>
-      <p class="note" style="color:#a3a5c7">Dữ liệu ví KOL do GMGN gắn nhãn, làm mới mỗi 30 giây. Nút hồng là token được từ 2 KOL trở lên mua trong 1 giờ. Bấm một lệnh để soi.</p>
+      <p class="note" style="color:#a3a5c7">KOL wallets tagged by GMGN, refreshed every 30s. Pink chips = tokens bought by 2+ KOLs in the last hour. Tap a trade to x-ray it.</p>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <div><b style="font-family:var(--d)">soi.</b> Công cụ tham khảo, không phải lời khuyên đầu tư. DYOR.</div>
-    <div>Dữ liệu: <a href="https://gmgn.ai" target="_blank" rel="noopener">GMGN</a>, <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Cách gộp ví học từ crawlscan và aiagentzoo.</div>
+    <div><b style="font-family:var(--d)">soi.</b> A research tool, not financial advice. DYOR.</div>
+    <div>Data: <a href="https://gmgn.ai" target="_blank" rel="noopener">GMGN</a>, <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Wallet clustering ideas from crawlscan and aiagentzoo.</div>
   </div>
 </footer>
 
 <dialog id="dlgKol"><form method="dialog" id="kolForm">
-  <h3>Thêm ví KOL</h3>
+  <h3>Add KOL wallet</h3>
   <div class="g2">
-    <label>Tên KOL<input class="in" id="kName" required></label>
-    <label>Tài khoản X <small>không bắt buộc</small><input class="in" id="kX" placeholder="@handle"></label>
+    <label>KOL name<input class="in" id="kName" required></label>
+    <label>X account <small>optional</small><input class="in" id="kX" placeholder="@handle"></label>
   </div>
-  <label>Chuỗi<select id="kChain" class="in"><option value="solana">Solana</option><option value="evm">BSC / Robinhood (ví 0x)</option></select></label>
-  <label>Địa chỉ ví<input class="in" id="kAddr" required spellcheck="false"></label>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn primary" id="kSave" value="ok">Lưu</button></div>
+  <label>Chain<select id="kChain" class="in"><option value="solana">Solana</option><option value="evm">BSC / Robinhood (0x wallet)</option></select></label>
+  <label>Wallet address<input class="in" id="kAddr" required spellcheck="false"></label>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="kSave" value="ok">Save</button></div>
 </form></dialog>
 
 <dialog id="dlgBulk"><form method="dialog" id="bulkForm">
-  <h3>Dán danh sách KOL</h3>
-  <p class="mute" style="margin:0">Mỗi dòng: tên, địa chỉ ví, X handle (không bắt buộc). Hoặc dán JSON đã sao chép trước đó.</p>
-  <textarea class="in" id="bulkIn" spellcheck="false" placeholder="TenKOL, 7xKX...ví solana, @handle&#10;TenKhac, 0xabc...ví bsc"></textarea>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn primary" id="bulkSave" value="ok">Nhập</button></div>
+  <h3>Paste a KOL list</h3>
+  <p class="mute" style="margin:0">One per line: name, wallet address, X handle (optional). Or paste the JSON you copied earlier.</p>
+  <textarea class="in" id="bulkIn" spellcheck="false" placeholder="KolName, 7xKX...solana wallet, @handle&#10;OtherKol, 0xabc...bsc wallet"></textarea>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="bulkSave" value="ok">Import</button></div>
 </form></dialog>
 
 <dialog id="dlgSet"><form method="dialog" id="setForm">
-  <h3>Cài đặt</h3>
-  <p class="mute" style="margin:0">Trang đã có sẵn key GMGN. Chỉ điền ô dưới nếu bạn muốn dùng key riêng (lưu trong trình duyệt này).</p>
-  <label>GMGN API key <small>để trống = dùng key mặc định</small><input class="in" id="sGmgn" spellcheck="false" placeholder="gmgn_..."></label>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn primary" value="ok">Lưu</button></div>
+  <h3>Settings</h3>
+  <p class="mute" style="margin:0">A GMGN key is already built in. Only fill this in if you want to use your own key (saved in this browser).</p>
+  <label>GMGN API key <small>leave empty = default key</small><input class="in" id="sGmgn" spellcheck="false" placeholder="gmgn_..."></label>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Save</button></div>
 </form></dialog>
 
 <dialog id="dlgAl" class="wide"><form method="dialog" id="alForm">
-  <h3>🔔 Cảnh báo KOL</h3>
-  <p class="mute" style="margin:0">Trang đọc luồng lệnh KOL của GMGN mỗi 30 giây và báo khi khớp luật. Cảnh báo chỉ chạy khi trang đang mở (có thể để ở tab nền).</p>
+  <h3>🔔 KOL alerts</h3>
+  <p class="mute" style="margin:0">We read GMGN's KOL trade feed every 30s and ping you when a rule hits. Alerts only run while this page is open (a background tab is fine).</p>
   <div class="tg">
-    <label class="ck"><input type="checkbox" id="aWl"> KOL mua token trong watchlist</label>
-    <label class="ck"><input type="checkbox" id="aMulti"> 3 KOL trở lên cùng mua một token trong 15 phút</label>
-    <label class="ck"><input type="checkbox" id="aMine"> Ví trong danh sách KOL của tôi mua bất kỳ token nào</label>
-    <p class="small" id="alPro" hidden><span class="pro">PRO</span> Cảnh báo smart money, KOL top 10 và gửi Telegram dành cho Premium. <a href="#" data-upgrade>Xem gói</a></p>
-    <label class="ck"><input type="checkbox" id="aSmart"> 3 ví smart money trở lên cùng gom một token trong 15 phút</label>
-    <label class="ck"><input type="checkbox" id="aTop"> KOL trong top 10 đánh tốt vừa mua</label>
-    <label>Bỏ qua lệnh nhỏ hơn (USD)<input class="in" id="aMin" type="number" min="0" step="10"></label>
+    <label class="ck"><input type="checkbox" id="aWl"> A KOL buys something on your watchlist</label>
+    <label class="ck"><input type="checkbox" id="aMulti"> 3+ KOLs ape the same token within 15 min</label>
+    <label class="ck"><input type="checkbox" id="aMine"> Any wallet on my KOL list buys anything</label>
+    <p class="small" id="alPro" hidden><span class="pro">PRO</span> Smart money alerts, top 10 KOL alerts and Telegram pings are Premium. <a href="#" data-upgrade>See plans</a></p>
+    <label class="ck"><input type="checkbox" id="aSmart"> 3+ smart money wallets accumulate the same token within 15 min</label>
+    <label class="ck"><input type="checkbox" id="aTop"> A top 10 KOL just bought</label>
+    <label>Ignore buys smaller than (USD)<input class="in" id="aMin" type="number" min="0" step="10"></label>
   </div>
-  <label class="ck"><input type="checkbox" id="aNotify"> Thông báo trên trình duyệt / điện thoại</label>
-  <details><summary><b>Gửi vào Telegram</b> <small class="mute">không bắt buộc</small></summary>
+  <label class="ck"><input type="checkbox" id="aNotify"> Browser / phone notifications</label>
+  <details><summary><b>Send to Telegram</b> <small class="mute">optional</small></summary>
     <ol class="small mute" style="padding-left:18px;margin:8px 0">
-      <li>Nhắn <b>@BotFather</b> trên Telegram, gõ /newbot, lấy bot token.</li>
-      <li>Nhắn một tin bất kỳ cho bot vừa tạo.</li>
-      <li>Nhắn <b>@userinfobot</b> để lấy chat id của bạn.</li>
+      <li>DM <b>@BotFather</b> on Telegram, type /newbot, grab the bot token.</li>
+      <li>Send any message to your new bot.</li>
+      <li>DM <b>@userinfobot</b> to get your chat id.</li>
     </ol>
     <div class="g2"><label>Bot token<input class="in" id="aTok" spellcheck="false" placeholder="123456:ABC..."></label><label>Chat id<input class="in" id="aChat" spellcheck="false" placeholder="123456789"></label></div>
-    <button type="button" class="btn" id="aTest" style="margin-top:8px">Gửi tin thử</button>
+    <button type="button" class="btn" id="aTest" style="margin-top:8px">Send test ping</button>
   </details>
-  <h3 style="font-size:15px;margin-top:6px">Cảnh báo gần đây</h3>
+  <h3 style="font-size:15px;margin-top:6px">Recent alerts</h3>
   <div class="fl" id="alLog" style="max-height:200px"></div>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Đóng</button><button class="btn primary" value="ok">Lưu</button></div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Close</button><button class="btn primary" value="ok">Save</button></div>
 </form></dialog>
 
-<dialog id="dlgCo" class="wide"><form method="dialog"><div id="coRec"></div><div class="row"><button class="btn" value="cancel">Đóng</button></div></form></dialog>
+<dialog id="dlgCo" class="wide"><form method="dialog"><div id="coRec"></div><div class="row"><button class="btn" value="cancel">Close</button></div></form></dialog>
 
 <dialog id="dlgShare" class="wide"><form method="dialog">
-  <h3>Ảnh chia sẻ</h3>
+  <h3>Share card</h3>
   <div id="shareImg" class="shimg"></div>
   <div class="row" style="justify-content:flex-start;flex-wrap:wrap">
-    <button type="button" class="btn primary" id="shareDl">Tải PNG</button>
-    <button type="button" class="btn" id="shareCopy">Sao chép ảnh</button>
-    <a class="btn" id="shareX" href="#" target="_blank" rel="noopener">Đăng lên X</a>
-    <button type="button" class="btn" id="shareTxt">Sao chép chữ</button>
-    <button class="btn" value="cancel" style="margin-left:auto">Đóng</button>
+    <button type="button" class="btn primary" id="shareDl">Download PNG</button>
+    <button type="button" class="btn" id="shareCopy">Copy image</button>
+    <a class="btn" id="shareX" href="#" target="_blank" rel="noopener">Post on X</a>
+    <button type="button" class="btn" id="shareTxt">Copy text</button>
+    <button class="btn" value="cancel" style="margin-left:auto">Close</button>
   </div>
 </form></dialog>
 
 <dialog id="dlgUp" class="wide upd"><form method="dialog" id="upForm">
   <p class="upk">soi. premium</p>
-  <h3>Thấy trước. Vào sớm. Né rug.</h3>
+  <h3>See it first. Ape early. Dodge the rug.</h3>
   <p class="upr" id="upReason" hidden></p>
   <div class="upg">
-    <div class="upc"><h4>Thường <b>$0</b></h4><ul>
-      <li>Thẻ kết luận xanh vàng đỏ, điểm và 3 lý do</li>
-      <li>Check mint, freeze, LP, top holder, dev còn cầm</li>
-      <li>Bubble map và mức sập giá nếu cá mập xả</li>
-      <li>Tên KOL đang cầm, top 5 KOL</li>
-      <li>Bảng hot 3 chain, ảnh chia sẻ</li>
-      <li class="off">10 lượt soi mỗi ngày, watchlist 5 token</li>
+    <div class="upc"><h4>Free <b>$0</b></h4><ul>
+      <li>Green / yellow / red verdict, score and top 3 reasons</li>
+      <li>Mint, freeze, LP, top holders, is dev still holding</li>
+      <li>Bubble map and how hard it dumps if the whales sell</li>
+      <li>Which KOLs are holding, top 5 KOLs</li>
+      <li>Hot board for 3 chains, share cards</li>
+      <li class="off">10 scans a day, 5-token watchlist</li>
     </ul></div>
-    <div class="upc hot"><h4>Premium <b>$88<small>/tháng</small></b></h4><ul>
-      <li><b>Narrative X theo thời gian thực</b>: tóm tắt, KOL nào đang shill, bài nổi bật, cờ đỏ</li>
-      <li><b>Lãi lỗ và vốn từng KOL</b> trong token, ai đã chốt, ai còn cầm</li>
-      <li><b>Lịch sử dev đầy đủ</b>: token cũ, đỉnh tốt nhất, ví nạp tiền cho dev</li>
-      <li><b>Ví phụ của KOL</b> và từng nhóm ví liên kết trên bubble map</li>
-      <li><b>Full bảng top KOL</b> và cảnh báo khi KOL top 10 mua</li>
-      <li><b>Smart money</b>: toàn bộ token đang được gom, lệnh lớn bất thường</li>
-      <li><b>Cảnh báo Telegram</b>, soi và watchlist không giới hạn</li>
+    <div class="upc hot"><h4>Premium <b>$88<small>/month</small></b></h4><ul>
+      <li><b>Live X narrative</b>: TL;DR, which KOLs are shilling, top posts, red flags</li>
+      <li><b>Every KOL's PnL and cost basis</b> in the token, who took profit, who's still holding</li>
+      <li><b>Full dev history</b>: past launches, best ATH, who funded the dev</li>
+      <li><b>KOL side wallets</b> and every linked wallet cluster on the bubble map</li>
+      <li><b>Full top KOL board</b> plus alerts when a top 10 KOL buys</li>
+      <li><b>Smart money</b>: every token being accumulated, unusual size buys</li>
+      <li><b>Telegram alerts</b>, unlimited scans and watchlist</li>
     </ul></div>
   </div>
   <div class="upa">
-    <button type="button" class="btn primary big" id="upTrial">Dùng thử 24 giờ miễn phí</button>
-    <span class="mute small">Đã có mã Premium?</span>
-    <input class="in" id="upCode" placeholder="Nhập mã" spellcheck="false" autocomplete="off">
-    <button class="btn" value="redeem" type="submit">Kích hoạt</button>
+    <button type="button" class="btn primary big" id="upTrial">Try it free for 24h</button>
+    <span class="mute small">Got a Premium code?</span>
+    <input class="in" id="upCode" placeholder="Enter code" spellcheck="false" autocomplete="off">
+    <button class="btn" value="redeem" type="submit">Activate</button>
   </div>
   <p class="small" id="upMsg" role="status"></p>
   <div class="pay" id="upPay" hidden>
-    <h4>Thanh toán bằng USDC hoặc SOL trên Solana</h4>
+    <h4>Pay with USDC or SOL on Solana</h4>
     <ol>
-      <li>Chuyển <b id="payUsd">$88</b> USDC (hoặc <b id="paySol">…</b> SOL) tới ví:</li>
+      <li>Send <b id="payUsd">$88</b> USDC (or <b id="paySol">…</b> SOL) to:</li>
     </ol>
     <div class="addr"><button type="button" id="payWallet" data-copy=""></button></div>
-    <ol start="2"><li>Dán mã giao dịch (signature) vào đây. Web tự kiểm tra trên chuỗi và mở Premium 30 ngày ngay.</li></ol>
-    <div class="g2"><input class="in" id="paySig" placeholder="Mã giao dịch, ví dụ 5h3k…" spellcheck="false" autocomplete="off"><button type="button" class="btn primary" id="payCheck">Xác nhận</button></div>
-    <p class="mute small">Chuyển nhiều tháng một lần thì được cộng đủ số tháng. Chỉ nhận giao dịch trong 3 ngày gần nhất.</p>
+    <ol start="2"><li>Paste the transaction signature here. We verify it onchain and unlock 30 days of Premium instantly.</li></ol>
+    <div class="g2"><input class="in" id="paySig" placeholder="Tx signature, e.g. 5h3k…" spellcheck="false" autocomplete="off"><button type="button" class="btn primary" id="payCheck">Verify</button></div>
+    <p class="mute small">Pay for several months at once and you get every month. Only transactions from the last 3 days count.</p>
   </div>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>Để sau</button></div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Maybe later</button></div>
 </form></dialog>
 
 <div id="toast" role="status"></div>

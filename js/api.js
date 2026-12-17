@@ -1,6 +1,6 @@
-/* soi. api — mọi lời gọi mạng nằm ở đây */
+/* soi. api — every network call lives here */
 const CH = { solana: 'Solana', bsc: 'BSC', robinhood: 'Robinhood' };
-const GC = { solana: 'sol', bsc: 'bsc', robinhood: 'robinhood' };          // tên chuỗi của GMGN
+const GC = { solana: 'sol', bsc: 'bsc', robinhood: 'robinhood' };          // GMGN chain names
 const GT_NET = { solana: 'solana', bsc: 'bsc', robinhood: 'robinhood' };
 const GP_CHAIN = { bsc: '56' };                                               // GoPlus EVM
 const DS = 'https://api.dexscreener.com';
@@ -16,24 +16,24 @@ async function J(url, opt = {}, ms = 15000) {
   } finally { clearTimeout(t); }
 }
 
-/* ---------- GMGN OpenAPI (gọi thẳng từ trình duyệt, GMGN cho phép CORS) ---------- */
+/* ---------- GMGN OpenAPI (called straight from the browser, GMGN allows CORS) ---------- */
 const GMGN = {
   key: KEYS.gmgn || 'gmgn_bae11b48b067a8dfd5cf35fb9b3f743d',
   host: 'https://openapi.gmgn.ai',
-  // trọng số rate limit theo tài liệu GMGN; gói Free: 5 điểm/giây, tối đa 5
+  // rate limit weights per GMGN docs; Free tier: 5 points/s, max 5
   W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/user/wallet_token_balance': 1, '/v1/callout/global': 3, '/v1/callout/get_record': 3, '/v1/market/token_top_traders': 5 },
-  rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // chậm hơn mức 5/giây và đồng bộ theo X-RateLimit-Remaining để không bị phạt 30 giây
+  rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // slower than 5/s and synced to X-RateLimit-Remaining to avoid the 30s penalty
   q: [], busy: false, ok: null, banUntil: 0,
 };
 const gmBanned = () => Date.now() < GMGN.banUntil;
-/* Trên Vercel: các lệnh nền (bảng hot, luồng KOL, smart money, chấm KOL) đi qua /api/gmgn có cache CDN,
- * nên nhiều người mở web cùng lúc vẫn chỉ tốn một lượt gọi GMGN. Soi CA vẫn gọi thẳng cho nhanh. */
+/* On Vercel, background calls (hot board, KOL feed, smart money, KOL scoring) go through /api/gmgn with CDN cache,
+ * so many visitors still cost one GMGN call. CA scans call GMGN directly for speed. */
 const PROXY_OK = new Set(['/v1/market/rank', '/v1/user/kol', '/v1/user/smartmoney', '/v1/user/wallet_stats', '/v1/user/created_tokens', '/v1/user/wallet_activity']);
-GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = chưa thử
+GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = not tried yet
 const proxyUrl = (path, qs) => { const q = new URLSearchParams(qs); q.delete('timestamp'); q.delete('client_id'); q.set('p', path.replace('/v1/', '')); return '/api/gmgn?' + q; };
-/* prio: 0 = soi CA (ưu tiên), 1 = nền (bảng, luồng KOL) */
+/* prio: 0 = CA scan (priority), 1 = background (board, KOL feed) */
 function gm(path, params = {}, prio = 0, body = null) {
-  if (gmBanned()) return Promise.reject(new Error('GMGN tạm khoá key tới ' + new Date(GMGN.banUntil).toLocaleTimeString('vi-VN')));
+  if (gmBanned()) return Promise.reject(new Error('GMGN rate-limited our key until ' + new Date(GMGN.banUntil).toLocaleTimeString('en-US')));
   return new Promise((res, rej) => {
     GMGN.q.push({ path, params, prio, res, rej, body });
     GMGN.q.sort((a, b) => a.prio - b.prio);
@@ -45,7 +45,7 @@ async function gmPump() {
   try {
     while (GMGN.q.length) {
       const job = GMGN.q.shift();
-      if (gmBanned()) { job.rej(new Error('GMGN tạm khoá key')); continue; }
+      if (gmBanned()) { job.rej(new Error('GMGN rate-limited our key')); continue; }
       const w = Math.min(GMGN.cap, GMGN.W[job.path] || 1);
       for (;;) {
         const now = Date.now();
@@ -77,19 +77,19 @@ async function gmRun(job, w, tries = 0) {
     if (r.status === 429) {
       const wait = (+r.headers.get('Retry-After') || 0) * 1000 || Math.max(0, (+j.reset_at || +r.headers.get('X-RateLimit-Reset') || 0) * 1000 - Date.now());
       if (j.error === 'RATE_LIMIT_BANNED' || wait > 8000 || tries >= 2) {
-        // bị khoá: ngừng gọi GMGN tới khi hết hạn, trả lỗi ngay cho mọi lệnh đang chờ để trang dùng nguồn dự phòng
+        // banned: stop calling GMGN until it expires, fail queued calls so the page uses backups
         GMGN.banUntil = Date.now() + Math.max(wait, 30000);
-        GMGN.q.splice(0).forEach(q => q.rej(new Error('GMGN tạm khoá key')));
-        throw new Error('GMGN tạm khoá key');
+        GMGN.q.splice(0).forEach(q => q.rej(new Error('GMGN rate-limited our key')));
+        throw new Error('GMGN rate-limited our key');
       }
-      GMGN.tokens = -2; GMGN.at = Date.now();                // phạt bucket rồi xếp lại hàng đầu
+      GMGN.tokens = -2; GMGN.at = Date.now();                // drain the bucket and requeue at the front
       await sleep(Math.max(1200, wait));
       return gmRun(job, w, tries + 1);
     }
     if (!r.ok || (j.code !== 0 && j.code !== '0')) throw new Error(j.message || j.error || 'GMGN ' + r.status);
     GMGN.ok = true;
     let d = j.data;
-    if (d && d.data !== undefined && d.code !== undefined) d = d.data;      // /market/rank bọc hai lớp
+    if (d && d.data !== undefined && d.code !== undefined) d = d.data;      // /market/rank is double wrapped
     job.res(d);
   } catch (e) { if (GMGN.ok === null) GMGN.ok = false; job.rej(e); }
 }
@@ -110,17 +110,17 @@ async function dsTokens(chain, addrs) {
   return best;
 }
 
-/* ---------- GoPlus (dự phòng khi GMGN không trả bảo mật) ---------- */
+/* ---------- GoPlus (backup when GMGN has no security data) ---------- */
 async function goplus(chain, ca) {
   if (chain === 'solana') { const r = await J(`https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=${ca}`); return r.result?.[ca] || Object.values(r.result || {})[0] || null; }
   if (GP_CHAIN[chain]) { const r = await J(`https://api.gopluslabs.io/api/v1/token_security/${GP_CHAIN[chain]}?contract_addresses=${ca}`); return r.result?.[ca.toLowerCase()] || Object.values(r.result || {})[0] || null; }
   return null;
 }
 
-/* ---------- RugCheck (Solana, miễn phí, không cần key): nguồn dự phòng thứ hai ---------- */
+/* ---------- RugCheck (Solana, free, no key): second backup ---------- */
 const rugcheck = ca => J(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, {}, 20000);
 
-/* ---------- Telegram (gửi thẳng từ trình duyệt; no-cors nên không đọc được phản hồi) ---------- */
+/* ---------- Telegram (sent from the browser; no-cors so the response is unreadable) ---------- */
 function tgSend(text) {
   const t = ld('soi.alerts', {});
   if (!t.tgToken || !t.tgChat) return false;

@@ -1,10 +1,10 @@
-/* soi. engine — phân tích holder thuần (không gọi mạng), dùng chung cho mọi tính năng.
+/* soi. engine — pure holder analysis (no network), shared by every feature.
  *
- * Ý tưởng chuyển từ crawlscan detect.py (MIT): gộp ví thành "operator" bằng union-find, "pack",
- * mức sập giá 1-(R/(R+q))^2, điểm 0–100 theo trọng số và luật cứng, dự phóng rug.
- * Từ aiagentzoo (MIT): truy nguồn tiền tới 3 bước, ví phụ của KOL, loại ví sàn khi nối ví.
+ * Ported from crawlscan detect.py (MIT): cluster wallets into "operators" with union-find, "packs",
+ * dump impact 1-(R/(R+q))^2, weighted 0–100 score with hard gates, rug projection.
+ * From aiagentzoo (MIT): 3-hop funding trace, KOL side wallets, skip CEX wallets when linking.
  *
- * Đầu vào chuẩn hoá (xem normalize trong index.html):
+ * Normalized input (see normalize in index.html):
  *   holders: [{addr, bal, infra, kind, fresh, transferIn, sniper, bundler, sold, devSide,
  *              funder, fundTs, out, buyUsd, ts, label}]
  *   ctx: {supply, reserve, liqUsd, launchTs, creator, chains: {addr:[f1,f2,f3]},
@@ -15,7 +15,7 @@
   const C = {
     TOP: 40, DUST: 0.001,
     SNIPER_S: 30,
-    HUB_KIDS: 50,            // một ví nạp tiền cho ≥ 50 ví trong tập đang xét: coi như hub, không nối qua nó
+    HUB_KIDS: 50,            // a wallet funding ≥ 50 wallets in the set is a hub, never link through it
     PACK_MIN: 3, PACK_WINDOW_S: 1, PACK_SPREAD: 0.30, PACK_WEIGHT: 0.6,
     MIN_HOLDERS: 10,
     WEIGHTS: { operator: 35, virgin: 25, transfer: 20, sniper: 10, concentration: 10 },
@@ -38,7 +38,7 @@
     return { find, union, has: k => p.has(k) };
   }
 
-  /* ---------- hub: ví sàn / ví trả tiền cho quá nhiều ví ---------- */
+  /* ---------- hub: CEX / wallets paying way too many wallets ---------- */
   function hubSet(holders, ctx) {
     const ex = root.SOI_EXCHANGES || {};
     const kids = new Map();
@@ -49,7 +49,7 @@
     return hub;
   }
 
-  /* ---------- liên kết giữa các holder ---------- */
+  /* ---------- links between holders ---------- */
   function findLinks(H, ctx, hub) {
     const set = new Set(H.map(h => h.addr));
     const links = [], seen = new Set();
@@ -61,18 +61,18 @@
     };
     const star = (g, kind, via, level, hop) => { const s = [...g].sort(); for (const b of s.slice(1)) add(s[0], b, kind, via, level, hop); };
 
-    // direct: chuyển token cho nhau, hoặc holder này nạp SOL/BNB cho holder kia
+    // direct: token transfers, or one holder funding another with SOL/BNB
     for (const h of H) {
-      if (h.out && set.has(h.out)) add(h.addr, h.out, 'direct', 'chuyển token');
-      if (h.funder && set.has(h.funder)) add(h.addr, h.funder, 'direct', 'nạp tiền trực tiếp');
+      if (h.out && set.has(h.out)) add(h.addr, h.out, 'direct', 'token transfer');
+      if (h.funder && set.has(h.funder)) add(h.addr, h.funder, 'direct', 'direct funding');
     }
-    // funder: chuỗi nguồn tiền (tối đa 3 bước) gặp nhau ở cùng một ví không phải hub
+    // funder: funding chains (up to 3 hops) meeting at the same non-hub wallet
     const byAnc = new Map();
     for (const h of H) {
       const ch = (ctx.chains[h.addr] || [h.funder]).filter(Boolean).slice(0, C.HOPS);
       for (let i = 0; i < ch.length; i++) {
         const a = ch[i];
-        if (hub.has(a)) break;               // sàn cắt chuỗi: sàn trả tiền cho tất cả mọi người
+        if (hub.has(a)) break;               // a CEX breaks the chain: CEXes pay everyone
         if (!byAnc.has(a)) byAnc.set(a, { ws: new Set(), hop: i + 1 });
         const e = byAnc.get(a); e.ws.add(h.addr); e.hop = Math.max(e.hop, i + 1);
       }
@@ -81,7 +81,7 @@
     return links;
   }
 
-  /* ---------- pack: ≥3 ví mới mua cùng lúc với số tiền gần nhau ---------- */
+  /* ---------- pack: ≥3 fresh wallets buying together with similar sizes ---------- */
   function findPacks(H) {
     const c = H.filter(h => !h.transferIn && h.fresh && h.buyUsd > 0 && h.ts && !h.devSide).sort((a, b) => a.ts - b.ts);
     const groups = []; let cur = null;
@@ -99,7 +99,7 @@
     return out;
   }
 
-  /* ---------- operator = thành phần liên thông ---------- */
+  /* ---------- operator = connected component ---------- */
   function operators(H, links, packs, circ) {
     const uf = UF(H.map(h => h.addr));
     for (const l of links) uf.union(l.a, l.b);
@@ -122,7 +122,7 @@
     return ops;
   }
 
-  /* ---------- mức sập giá khi bán q token vào pool x*y=k ---------- */
+  /* ---------- price drop when q tokens are sold into an x*y=k pool ---------- */
   function dumpImpact(q, R) {
     if (!(q > 0)) return 0;
     if (!(R > 0)) return 1;
@@ -135,7 +135,7 @@
     return Math.round(C.WEIGHTS[name] * k * 10) / 10;
   }
 
-  /* ---------- điểm 0–100 ---------- */
+  /* ---------- 0–100 score ---------- */
   function score(H, ops, circ, ctx, holdersTotal) {
     const big = ops[0] || { share: 0, weighted: 0, wallets: [], bal: 0 };
     const reserveOk = ctx.reserve > 0;
@@ -162,21 +162,21 @@
     const lone = big.wallets.length === 1 ? big.wallets[0] : null;
     const suspect = lone && (lone.devSide || lone.transferIn || lone.fresh);
     const thin = impact != null && impact >= C.GATE_IMPACT;
-    if (thin && (!lone || suspect)) gates.push({ hard: true, t: `Nhóm ví lớn nhất xả hết thì giá rơi ${pc(impact)} (${pc(big.share)} lượng lưu hành)` });
-    if (nonDev.length >= C.GATE_VIRGIN_MIN && m.virgin >= C.GATE_VIRGIN) gates.push({ hard: true, t: `${pc(m.virgin)} top holder là ví mới tinh` });
-    if (m.transfer >= C.GATE_TRANSFER) gates.push({ hard: true, t: `${pc(m.transfer)} lượng lưu hành được chuyển vào chứ không mua` });
+    if (thin && (!lone || suspect)) gates.push({ hard: true, t: `If the biggest cluster dumps, price nukes ${pc(impact)} (${pc(big.share)} of supply)` });
+    if (nonDev.length >= C.GATE_VIRGIN_MIN && m.virgin >= C.GATE_VIRGIN) gates.push({ hard: true, t: `${pc(m.virgin)} of top holders are brand-new wallets` });
+    if (m.transfer >= C.GATE_TRANSFER) gates.push({ hard: true, t: `${pc(m.transfer)} of supply was transferred in, not bought` });
     const hard = gates.length > 0;
     let total = Math.round(Object.values(parts).reduce((a, b) => a + b, 0));
-    if (thin && lone && !suspect) gates.push({ t: `Một holder độc lập có thể làm giá rơi ${pc(impact)} vì pool mỏng` });
+    if (thin && lone && !suspect) gates.push({ t: `One solo holder can nuke price ${pc(impact)} because the pool is thin` });
     for (const o of ops) if (o.level === 'pack' || (o.level === 'proven' && o.wallets.length >= C.SOFT_WALLETS))
-      gates.push({ t: `${o.level === 'pack' ? 'Pack' : 'Nhóm liên kết'} ${o.wallets.length} ví giữ ${pc(o.share)}` });
-    if (ctx.liqUsd != null && ctx.liqUsd < C.LIQ_MIN_USD) gates.push({ t: 'Thanh khoản dưới $1,000' });
+      gates.push({ t: `${o.level === 'pack' ? 'Pack' : 'Linked cluster'} of ${o.wallets.length} wallets holds ${pc(o.share)}` });
+    if (ctx.liqUsd != null && ctx.liqUsd < C.LIQ_MIN_USD) gates.push({ t: 'Liquidity under $1,000' });
     if (gates.some(g => !g.hard)) total = Math.min(total, C.SOFT_CAP);
     const band = hard ? 'DANGER' : (C.BANDS.find(([lim]) => total >= lim) || [0, 'DANGER'])[1];
     return { score: total, band, parts, gates, m, head };
   }
 
-  /* ---------- dự phóng rug: toàn bộ ví đáng ngờ xả cùng lúc ---------- */
+  /* ---------- rug projection: every sus wallet dumps at once ---------- */
   function rugProjection(H, ops, circ, ctx, band) {
     if (band !== 'DANGER' || !(ctx.reserve > 0)) return null;
     const linked = new Set(ops.filter(o => o.wallets.length > 1).flatMap(o => o.wallets.map(h => h.addr)));
@@ -197,7 +197,7 @@
     return drop < C.RUG_MIN_DROP ? null : { drop, left: 1 - drop, parts, share: circ ? q / circ : 0 };
   }
 
-  /* ---------- ví phụ KOL và ví phía dev ---------- */
+  /* ---------- KOL side wallets and dev-side wallets ---------- */
   function sideWallets(H, ctx) {
     const out = [];
     for (const h of H) {
@@ -214,7 +214,7 @@
 
   const pc = x => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%';
 
-  /* ---------- chạy toàn bộ ---------- */
+  /* ---------- run everything ---------- */
   function analyze(all, ctx) {
     const infraBal = all.filter(h => h.infra).reduce((s, h) => s + h.bal, 0);
     const circ = Math.max(0, (ctx.supply || 0) - infraBal) || all.filter(h => !h.infra).reduce((s, h) => s + h.bal, 0);

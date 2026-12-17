@@ -1,4 +1,4 @@
-/* soi. util — tiện ích dùng chung: DOM, lưu trữ, định dạng số */
+/* soi. util — shared helpers: DOM, storage, number formatting */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,10 +12,10 @@ function toast(t) {
   clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2400);
 }
 async function copy(t) {
-  try { await navigator.clipboard.writeText(t); toast('Đã sao chép'); } catch (e) { toast('Không sao chép được'); }
+  try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (e) { toast('Copy failed'); }
 }
 
-/* số */
+/* numbers */
 const num = (n, d = 2) => {
   n = +n; if (!isFinite(n)) return '–';
   const a = Math.abs(n);
@@ -36,9 +36,9 @@ const pct = v => { v = +v; if (!isFinite(v)) return '<span class="mute">–</spa
 const pc = (x, d) => isFinite(+x) ? (x * 100).toFixed(d ?? (Math.abs(x) < 0.1 ? 1 : 0)) + '%' : '–';
 const age = ts => {
   if (!ts) return '–'; const m = (Date.now() - ts) / 6e4;
-  if (m < 60) return Math.max(1, m | 0) + ' phút'; const h = m / 60;
-  if (h < 48) return (h | 0) + ' giờ'; const d = h / 24;
-  if (d < 60) return (d | 0) + ' ngày'; return (d / 30 | 0) + ' tháng';
+  if (m < 60) return Math.max(1, m | 0) + 'm'; const h = m / 60;
+  if (h < 48) return (h | 0) + 'h'; const d = h / 24;
+  if (d < 60) return (d | 0) + 'd'; return (d / 30 | 0) + 'mo';
 };
 const short = a => a ? a.slice(0, 4) + '…' + a.slice(-4) : '';
 const isEvm = a => /^0x[0-9a-fA-F]{40}$/.test(a);

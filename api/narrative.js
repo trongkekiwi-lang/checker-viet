@@ -1,7 +1,7 @@
-// Narrative mới nhất trên X cho một token.
-// Nguồn 1: xAI Grok (Responses API + công cụ x_search) — đọc bài trên X và tóm tắt. Biến môi trường: XAI_API_KEY (tuỳ chọn XAI_MODEL).
-// Nguồn 2 (dự phòng): twitterapi.io advanced search — lấy bài mới nhất, tự phân tích. Biến môi trường: TWITTERAPI_IO_KEY (nhiều key cách nhau bởi dấu phẩy).
-// Key chỉ nằm trên server. Kết quả được cache trên CDN của Vercel 10 phút để đỡ tốn tiền.
+// Latest X narrative for a token.
+// Source 1: xAI Grok (Responses API + x_search tool) reads X and summarizes. Env: XAI_API_KEY (optional XAI_MODEL).
+// Source 2 (backup): twitterapi.io advanced search, latest posts analyzed in-house. Env: TWITTERAPI_IO_KEY (comma-separated keys).
+// Keys stay on the server. Results are cached on Vercel's CDN for 10 min to save money.
 
 const TTL = 600;
 const clean = s => String(s || '').replace(/[^\p{L}\p{N} $._-]/gu, '').slice(0, 40);
@@ -21,17 +21,17 @@ async function viaGrok({ ca, sym, name }) {
   const key = process.env.XAI_API_KEY;
   if (!key) return null;
   const from = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
-  const prompt = `Bạn là nhà phân tích memecoin. Tìm trên X các bài đăng trong 3 ngày gần đây về token $${sym}${name ? ` (${name})` : ''}, contract address ${ca}.
-Chỉ dùng bài thật sự nói về đúng token này (có CA hoặc ticker $${sym} trong ngữ cảnh crypto/memecoin). Bỏ qua bài spam, bot "just launched", shill lặp lại.
-Trả lời DUY NHẤT một object JSON, viết bằng tiếng Việt, theo đúng cấu trúc:
-{"summary":"2-4 câu: token này đang được kể câu chuyện gì, vì sao người ta mua, điều gì mới nhất trong 24 giờ",
- "narrative":["2-5 nhãn ngắn, ví dụ AI agent, meme chó, celeb, chính trị"],
- "sentiment":"tích cực | trung lập | tiêu cực | hỗn loạn",
- "buzz":"không có | thấp | vừa | cao | rất cao",
- "kols":[{"handle":"tài khoản X không có @","followers":"số người theo dõi nếu biết","gist":"họ nói gì, 1 câu"}],
- "red_flags":["dấu hiệu xấu nếu có: tài khoản dự án đổi tên, dev bị tố, chủ yếu bot, v.v."],
- "posts":[{"handle":"tài khoản","text":"tóm tắt bài 1 câu","url":"link bài trên x.com"}]}
-Tối đa 5 kols và 6 posts, ưu tiên bài mới và nhiều tương tác. Nếu gần như không ai nói về token, ghi rõ trong summary và để buzz là "không có".`;
+  const prompt = `You are a memecoin analyst. Search X for posts from the last 3 days about the token $${sym}${name ? ` (${name})` : ''}, contract address ${ca}.
+Only use posts really about this exact token (the CA or the $${sym} ticker in a crypto/memecoin context). Skip spam, "just launched" bots and copy-paste shills.
+Reply with ONE JSON object only, written in English with a casual crypto-degen tone, in exactly this shape:
+{"summary":"2-4 sentences: what story is this token running on, why people are buying, what is new in the last 24h",
+ "narrative":["2-5 short tags, e.g. AI agent, dog meme, celeb, politics"],
+ "sentiment":"bullish | neutral | bearish | chaotic",
+ "buzz":"dead | low | medium | high | very high",
+ "kols":[{"handle":"X handle without @","followers":"follower count if known","gist":"what they said, 1 sentence"}],
+ "red_flags":["bad signs if any: project account renamed, dev accused, mostly bots, etc."],
+ "posts":[{"handle":"account","text":"1 sentence summary of the post","url":"link to the post on x.com"}]}
+Max 5 kols and 6 posts, prefer fresh posts with the most engagement. If almost nobody talks about the token, say so in the summary and set buzz to "dead".`;
   const r = await withTimeout(fetch('https://api.x.ai/v1/responses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -48,16 +48,16 @@ Tối đa 5 kols và 6 posts, ưu tiên bài mới và nhiều tương tác. N�
   const text = blocks.map(b => b.text).join('\n') || j.output_text || '';
   const sources = [...new Set(blocks.flatMap(b => (b.annotations || []).filter(a => a.url).map(a => a.url)))].slice(0, 12);
   const data = extractJson(text);
-  if (!data) throw new Error('xAI trả về không đúng định dạng');
+  if (!data) throw new Error('xAI returned a bad format');
   return { source: 'grok', ...data, sources, usage: j.usage?.server_side_tool_usage_details || null };
 }
 
 const { viaTwitterApi } = require('./_twitter');
 
 const P = require('./_premium');
-const MEM = new Map();   // cache trong bộ nhớ của instance: bản teaser và bản đầy đủ dùng chung một lần gọi X
+const MEM = new Map();   // in-memory instance cache: teaser and full version share one X call
 
-/* bản hé lộ cho người dùng thường: đủ để thấy có chuyện, không đủ để dùng */
+/* teaser for free users: enough to see something is up, not enough to use */
 function teaser(o) {
   const first = String(o.summary || '').split(/(?<=[.!?])\s/)[0] || '';
   return {

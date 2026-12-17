@@ -1,9 +1,9 @@
-// Proxy chỉ-đọc tới GMGN OpenAPI. Giữ GMGN_API_KEY ở phía server, không lộ ra trình duyệt.
-// Biến môi trường cần đặt trên Vercel: GMGN_API_KEY
+// Read-only proxy to GMGN OpenAPI. Keeps GMGN_API_KEY server-side.
+// Vercel env var: GMGN_API_KEY
 const crypto = require('crypto');
 
 const HOST = 'https://openapi.gmgn.ai';
-// Chỉ cho phép các route đọc dữ liệu. Không có route giao dịch nào ở đây.
+// Read-only routes only. No trading routes here.
 const ROUTES = {
   'token/info': { path: '/v1/token/info', ttl: 30 },
   'token/security': { path: '/v1/token/security', ttl: 60 },
@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
   }
   const r = ROUTES[q.p];
   if (!r) return res.status(400).json({ code: 'BAD_ROUTE' });
-  if (!key) return res.status(503).json({ code: 'NO_KEY', message: 'Chưa đặt GMGN_API_KEY' });
+  if (!key) return res.status(503).json({ code: 'NO_KEY', message: 'GMGN_API_KEY is not set' });
 
   const u = new URL(HOST + r.path);
   for (const [k, v] of Object.entries(q)) {

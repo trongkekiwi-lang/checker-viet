@@ -1,26 +1,26 @@
-/* soi. forensics — đọc onchain từng ví: ví dev, ví nghi của dev, phân loại holder, ví giống nhau,
- * ví đang xả dần, wash trade và tổng % cung nằm trong tay phe dev.
- * Chỉ dùng số liệu thật từ GMGN (holder, hoạt động ví, top trader, wallet_stats) và chuỗi nguồn tiền đã truy.
- * Module thuần: không đụng DOM, chạy được cả trong Node để test. */
+/* soi. forensics — onchain read of every wallet: dev wallet, suspected dev alts, holder classes, twin wallets,
+ * slow dumpers, wash trading and total % of supply held by the dev camp.
+ * Only real data from GMGN (holders, wallet activity, top traders, wallet_stats) plus traced funding chains.
+ * Pure module: no DOM, runs in Node for tests. */
 (function (root) {
   const CLS = {
-    dev: ['Ví dev', '#ffd60a'],
-    devside: ['Nghi phe dev', '#ff4d3d'],
+    dev: ['Dev wallet', '#ffd60a'],
+    devside: ['Dev camp', '#ff4d3d'],
     bundle: ['Bundle', '#ff7a3d'],
     sniper: ['Sniper', '#ff3d8b'],
-    fresh: ['Ví mới', '#b18cff'],
+    fresh: ['Fresh wallet', '#b18cff'],
     bot: ['Bot', '#7b8099'],
     kol: ['KOL', '#ff3d8b'],
     smart: ['Smart money', '#12b76a'],
-    cex: ['Ví sàn', '#3b4dff'],
-    pool: ['Pool / khoá', '#4a4f7a'],
-    real: ['Cá nhân', '#9fd3ff'],
+    cex: ['CEX wallet', '#3b4dff'],
+    pool: ['Pool / lock', '#4a4f7a'],
+    real: ['Real holder', '#9fd3ff'],
   };
   const DAY = 86400;
   const rel = (a, b) => Math.abs(a - b) / Math.max(a, b, 1e-9);
-  const SUS = 3, WATCH = 2;   // ngưỡng điểm: ≥3 nghi phe dev, 2 đáng ngờ
+  const SUS = 3, WATCH = 2;   // score thresholds: ≥3 dev camp, 2 sus
 
-  /* ---------- lịch sử dev qua các token trước ---------- */
+  /* ---------- dev history across past tokens ---------- */
   function devHistory(ctx) {
     const now = ctx.now / 1000;
     const toks = (ctx.devToks || []).filter(t => t.token_address !== ctx.ca);
@@ -30,7 +30,7 @@
     const opened = toks.filter(t => t.is_open);
     const best = toks.slice().sort((a, b) => (+b.token_ath_mc || 0) - (+a.token_ath_mc || 0))[0] || null;
     const br = toks.map(t => +t.bundler_rate).filter(v => isFinite(v));
-    // dev bán token của chính mình sau bao lâu
+    // how fast the dev sells their own token
     const firstSell = {};
     for (const a of ctx.devSells || []) {
       if (a.event_type !== 'sell') continue;
@@ -55,7 +55,7 @@
     };
   }
 
-  /* ---------- dev với token này ---------- */
+  /* ---------- dev on this token ---------- */
   function devHere(ctx, byAddr) {
     const acts = ctx.devAct || [];
     const bought = acts.filter(a => a.event_type === 'buy').reduce((s, a) => s + (+a.token_amount || 0), 0);
@@ -77,7 +77,7 @@
     };
   }
 
-  /* ---------- ví giống nhau: nạp cùng số tiền, gần cùng lúc ---------- */
+  /* ---------- twin wallets: same funding amount, nearly same time ---------- */
   function twins(H, hub) {
     const c = H.filter(h => h.fundAmt > 0.05 && h.fundTs && !h.infra).sort((a, b) => a.fundTs - b.fundTs);
     const groups = [], used = new Set();
@@ -85,13 +85,13 @@
       if (used.has(c[i].addr)) continue;
       const g = [c[i]];
       for (let j = i + 1; j < c.length && c[j].fundTs - c[i].fundTs <= 1800; j++) if (!used.has(c[j].addr) && rel(c[j].fundAmt, c[i].fundAmt) <= 0.03) g.push(c[j]);
-      // bỏ trường hợp cùng được một ví sàn nạp (rút từ sàn trùng số là chuyện thường)
+      // skip wallets funded by the same CEX (same-size CEX withdrawals are normal)
       if (g.length >= 3 && !g.every(h => hub.has(h.funder))) { g.forEach(h => used.add(h.addr)); groups.push({ ws: g.map(h => h.addr), amt: g[0].fundAmt, ts: g[0].fundTs, pct: g.reduce((s, h) => s + h.pct, 0) }); }
     }
     return groups;
   }
 
-  /* ---------- wash trade từ top trader ---------- */
+  /* ---------- wash trading from top traders ---------- */
   function wash(traders, ctx) {
     if (!traders) return null;
     let all = 0, w = 0; const ws = [], funders = {};
@@ -109,7 +109,7 @@
     return { n: ws.length, share: all ? w / all : 0, vol: w, ws: ws.sort((a, b) => b.vol - a.vol).slice(0, 8), sharedFunder: shared, vol24: ctx.vol24 || null };
   }
 
-  /* ---------- chạy ---------- */
+  /* ---------- run ---------- */
   function analyze(R0) {
     const ctx = Object.assign({ now: Date.now(), ws: {}, chains: {}, kols: {} }, R0);
     const all = ctx.hs || [];
@@ -117,7 +117,7 @@
     const ex = root.SOI_EXCHANGES || {};
     const cexF = ctx.cexFunded || {};
     const an = ctx.an;
-    // ví sàn / ví trả tiền cho quá nhiều ví: không dùng làm bằng chứng liên kết
+    // CEX / wallets paying too many wallets: never used as link evidence
     const kids = {};
     all.forEach(h => { if (h.funder) kids[h.funder] = (kids[h.funder] || 0) + 1; });
     const hub = new Set([...Object.keys(ex), ...Object.keys(cexF), ...Object.keys(kids).filter(k => kids[k] >= 25)]);
@@ -130,7 +130,7 @@
       if (dev?.fundAddr && !isHub(dev.fundAddr) && !dev.fundFrom) devRoots.add(dev.fundAddr);
     }
     const sentSet = new Set(dev?.sentTo || []);
-    // ví phân phối: chuyển token cho từ 3 holder top trở lên
+    // distributor: sent tokens to 3+ top holders
     const tinC = {};
     all.forEach(h => { if (h.tIn && !h.infra) tinC[h.tIn] = (tinC[h.tIn] || 0) + 1; });
     const dist = Object.entries(tinC).filter(([a, n]) => n >= 3).map(([a, n]) => {
@@ -143,7 +143,7 @@
     const opOf = new Map();
     (an?.ops || []).forEach(o => o.wallets.forEach(w => opOf.set(w.addr, o)));
 
-    // ---- chấm điểm từng ví ----
+    // ---- score each wallet ----
     const W = all.filter(h => h.bal > 0).map(h => {
       const ws = ctx.ws[h.addr];
       const age = h.created ? (h.ts || ctx.now / 1000) - h.created : null;
@@ -156,47 +156,47 @@
         score: 0, why: [], cls: 'real',
       };
       const ac = (ctx.acct || {})[h.addr];
-      if (h.infra || (ac && ac.prog)) { o.cls = 'pool'; if (!h.infra) o.why.push('Tài khoản do chương trình nắm (pool, vault hoặc khoá), không phải ví người'); return o; }
+      if (h.infra || (ac && ac.prog)) { o.cls = 'pool'; if (!h.infra) o.why.push('Program-owned account (pool, vault or lock), not a person'); return o; }
       if (h.exchange && !h.infra) { o.cls = 'cex'; return o; }
-      if (h.addr === ctx.creator) { o.cls = 'dev'; o.score = 9; o.why.push('Ví tạo token'); return o; }
+      if (h.addr === ctx.creator) { o.cls = 'dev'; o.score = 9; o.why.push('Token creator wallet'); return o; }
       const add = (n, t) => { o.score += n; o.why.push(t); };
       const ch = (ctx.chains[h.addr] || [h.funder]).filter(Boolean).slice(0, 3);
-      if (sentSet.has(h.addr)) add(4, 'Dev chuyển token trực tiếp cho ví này');
-      if (h.tIn && h.tIn === ctx.creator) add(4, 'Nhận token từ ví dev');
-      else if (distOf.has(h.tIn)) { const d = distOf.get(h.tIn); if (d.dev) add(3, `Nhận token từ ví phân phối phía dev ${h.tIn.slice(0, 4)}…`); else if (!d.cex && !d.prog) add(2, `Nhận token từ ví ${h.tIn.slice(0, 4)}… (ví này chia token cho ${d.n} holder top)`); }
+      if (sentSet.has(h.addr)) add(4, 'Dev sent tokens straight to this wallet');
+      if (h.tIn && h.tIn === ctx.creator) add(4, 'Got tokens from the dev wallet');
+      else if (distOf.has(h.tIn)) { const d = distOf.get(h.tIn); if (d.dev) add(3, `Got tokens from a dev-side distributor ${h.tIn.slice(0, 4)}…`); else if (!d.cex && !d.prog) add(2, `Got tokens from ${h.tIn.slice(0, 4)}… (that wallet split tokens to ${d.n} top holders)`); }
       const fi = ch.indexOf(ctx.creator);
-      if (fi >= 0) add(fi === 0 ? 4 : 3, fi === 0 ? 'Được ví dev nạp tiền' : `Được ví dev nạp tiền qua ${fi} ví trung gian`);
-      else { const k = ch.findIndex(a => devRoots.has(a)); if (k >= 0) add(3, 'Chung ví mẹ với dev' + (k ? ` (cách ${k + 1} bước)` : '')); }
-      if (h.bundler) add(2, 'Mua bundle lúc mở bán');
-      if (devFirst && h.ts && Math.abs(h.ts - devFirst) <= 2 && !h.transferIn) add(1, 'Mua cùng giây với dev');
-      else if (h.sniper) add(1, 'Mua trong vài giây đầu');
+      if (fi >= 0) add(fi === 0 ? 4 : 3, fi === 0 ? 'Funded by the dev wallet' : `Funded by the dev through ${fi} hop wallets`);
+      else { const k = ch.findIndex(a => devRoots.has(a)); if (k >= 0) add(3, 'Same parent wallet as the dev' + (k ? ` (${k + 1} hops away)` : '')); }
+      if (h.bundler) add(2, 'Bundle buy at launch');
+      if (devFirst && h.ts && Math.abs(h.ts - devFirst) <= 2 && !h.transferIn) add(1, 'Bought in the same second as the dev');
+      else if (h.sniper) add(1, 'Bought in the first few seconds');
       const fresh = h.freshTag || (age != null && age >= 0 && age < 3 * DAY);
       const thin = o.hist ? o.hist.tokens <= 3 && o.hist.buys <= 6 : h.buyN <= 2;
-      if (fresh && thin) add(1, 'Ví mới tạo, gần như chỉ mua token này');
-      if (h.fundTs && h.ts && h.ts - h.fundTs >= 0 && h.ts - h.fundTs < 6 * 3600 && !isHub(h.funder)) add(1, 'Được nạp tiền ngay trước khi mua');
-      if (o.hist?.made > 0) add(1, `Ví này từng tạo ${o.hist.made} token`);
-      if (h.susp) add(1, 'GMGN gắn cờ đáng ngờ');
-      if (!h.buyN && (h.transferIn || h.tIn) && h.pct >= 0.3) add(1, 'Không mua lần nào, chỉ nhận token chuyển vào');
+      if (fresh && thin) add(1, 'Fresh wallet, basically only bought this token');
+      if (h.fundTs && h.ts && h.ts - h.fundTs >= 0 && h.ts - h.fundTs < 6 * 3600 && !isHub(h.funder)) add(1, 'Funded right before buying');
+      if (o.hist?.made > 0) add(1, `This wallet has launched ${o.hist.made} tokens`);
+      if (h.susp) add(1, 'Flagged as sus by GMGN');
+      if (!h.buyN && (h.transferIn || h.tIn) && h.pct >= 0.3) add(1, 'Never bought, only received transfers');
       o._fresh = fresh;
       return o;
     });
     const byW = new Map(W.map(o => [o.addr, o]));
 
-    // ---- lan truyền: nhận token từ / chung nhóm với ví đã nghi ----
+    // ---- propagate: got tokens from / same cluster as a suspected wallet ----
     for (let pass = 0; pass < 2; pass++) {
       const hot = new Set(W.filter(o => o.cls === 'dev' || o.score >= SUS).map(o => o.addr));
       for (const o of W) {
         if (o.cls !== 'real' || o.score >= SUS) continue;
-        if (o.tIn && hot.has(o.tIn) && !o.why.some(t => t.startsWith('Nhận token từ ví nghi'))) { o.score += 3; o.why.push('Nhận token từ ví nghi phe dev ' + o.tIn.slice(0, 4) + '…'); }
+        if (o.tIn && hot.has(o.tIn) && !o.why.some(t => t.startsWith('Got tokens from a suspected'))) { o.score += 3; o.why.push('Got tokens from a suspected dev-camp wallet ' + o.tIn.slice(0, 4) + '…'); }
         const op = opOf.get(o.addr);
-        if (op && op.wallets.length > 1 && op.level === 'proven' && op.wallets.some(w => w.addr !== o.addr && hot.has(w.addr)) && !o.why.some(t => t.startsWith('Cùng nhóm ví'))) { o.score += 2; o.why.push('Cùng nhóm ví (chung nguồn tiền) với ví nghi phe dev'); }
+        if (op && op.wallets.length > 1 && op.level === 'proven' && op.wallets.some(w => w.addr !== o.addr && hot.has(w.addr)) && !o.why.some(t => t.startsWith('Same cluster'))) { o.score += 2; o.why.push('Same cluster (shared funding) as a suspected dev-camp wallet'); }
       }
     }
     const tw = twins(all.filter(h => !h.infra), hub);
     const hot2 = new Set(W.filter(o => o.cls === 'dev' || o.score >= SUS).map(o => o.addr));
-    tw.forEach(g => { if (g.ws.some(a => hot2.has(a))) g.ws.forEach(a => { const o = byW.get(a); if (o && o.cls === 'real' && o.score < SUS) { o.score += 1; o.why.push('Nạp cùng số tiền, cùng lúc với ví nghi phe dev'); } }); g.dev = g.ws.some(a => hot2.has(a)); });
+    tw.forEach(g => { if (g.ws.some(a => hot2.has(a))) g.ws.forEach(a => { const o = byW.get(a); if (o && o.cls === 'real' && o.score < SUS) { o.score += 1; o.why.push('Funded the same amount, same time as a suspected dev-camp wallet'); } }); g.dev = g.ws.some(a => hot2.has(a)); });
 
-    // ---- phân loại ----
+    // ---- classify ----
     for (const o of W) {
       if (o.cls !== 'real') continue;
       const h = byAddr.get(o.addr);
@@ -211,12 +211,12 @@
       delete o._fresh;
     }
 
-    // ---- ví đang xả dần ----
+    // ---- slow dumpers ----
     const nowS = ctx.now / 1000;
     const dumping = W.filter(o => !o.infra && o.cls !== 'cex' && o.sellN >= 4 && o.soldPct >= 0.15 && o.soldPct <= 0.92 && o.pct >= 0.15 && (!o.lastTs || nowS - o.lastTs < 2 * DAY))
       .sort((a, b) => b.pct - a.pct).slice(0, 8);
 
-    // ---- tổng hợp theo nhóm ----
+    // ---- totals per class ----
     const sum = {}, flow = {}, cnt = {};
     for (const o of W) { sum[o.cls] = (sum[o.cls] || 0) + o.pct; cnt[o.cls] = (cnt[o.cls] || 0) + 1; flow[o.cls] = (flow[o.cls] || 0) + (o.netUsd || 0); }
     const g = k => sum[k] || 0;
