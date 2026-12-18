@@ -1,4 +1,4 @@
-/* soi. app — shared state, hot board, KOL feed, watchlist, alerts, KOL list, boot */
+/* Degen Eye app — shared state, hot board, KOL feed, watchlist, alerts, KOL list, boot */
 const S = {
   kols: ld('soi.kols', []), hits: ld('soi.hits', {}), recent: ld('soi.recent', []),
   chain: 'all', tf: 'h24', sort: 'vol', hot: [], prev: {}, metas: null, metaCache: {}, feedKols: {}, src: 'dex',
@@ -8,17 +8,29 @@ const S = {
 {
   const svg = $('#heroArt'); const cols = ['#ff3d8b', '#ffd60a', '#f1f0ff', '#151b6e', '#7d8bff'];
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const B = [{ x: 260, y: 210, r: 92, c: 0 }];
-  for (let i = 0; i < 46; i++) { const rad = 10 + r() ** 2 * 58; for (let k = 0; k < 400; k++) { const a = r() * 6.283, d = 40 + r() * 190; const x = 260 + Math.cos(a) * d * 1.15, y = 210 + Math.sin(a) * d * .9; if (x - rad < 4 || x + rad > 516 || y - rad < 4 || y + rad > 416) continue; if (B.every(b => Math.hypot(b.x - x, b.y - y) > b.r + rad + 5)) { B.push({ x, y, r: rad, c: (r() * 5) | 0 }); break; } } }
-  const L = []; for (let i = 1; i < B.length; i++) if (r() < .35) { const j = (r() * i) | 0; L.push(`<line x1="${B[i].x}" y1="${B[i].y}" x2="${B[j].x}" y2="${B[j].y}" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 5"/>`); }
-  svg.innerHTML = `<g class="par" data-d="6">${L.join('')}</g>` + B.map((b, i) => `<g class="par" data-d="${(4 + b.r / 6).toFixed(1)}"><g class="pb" style="animation-delay:${(.15 + i * .03).toFixed(2)}s"><g class="float"><circle cx="${b.x + 4}" cy="${b.y + 5}" r="${b.r}" fill="#04050c" opacity=".5"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${cols[b.c]}" stroke="#04050c" stroke-width="2.5"/><circle cx="${b.x - b.r * .35}" cy="${b.y - b.r * .38}" r="${b.r * .22}" fill="#fff" opacity="${b.c === 2 ? 0 : .3}"/></g></g></g>`).join('') +
-    `<g class="par" data-d="12" font-family="Unbounded,sans-serif" font-weight="800"><text x="260" y="203" text-anchor="middle" font-size="26" fill="#fff">DEV</text><text x="260" y="232" text-anchor="middle" font-size="15" fill="#fff" opacity=".85">31.4%</text></g>`;
+  // the big eye sits in the middle (ellipse 170×95), bubbles = holders orbit around it
+  const out = (x, y, rad) => ((x - 260) / (170 + rad)) ** 2 + ((y - 210) / (95 + rad)) ** 2 > 1;
+  const B = [];
+  for (let i = 0; i < 40; i++) { const rad = 7 + r() ** 2 * 34; for (let k = 0; k < 500; k++) { const a = r() * 6.283, d = 120 + r() * 140; const x = 260 + Math.cos(a) * d * 1.2, y = 210 + Math.sin(a) * d * .85; if (x - rad < 4 || x + rad > 516 || y - rad < 4 || y + rad > 416 || !out(x, y, rad + 6)) continue; if (B.every(b => Math.hypot(b.x - x, b.y - y) > b.r + rad + 5)) { B.push({ x, y, r: rad, c: (r() * 5) | 0 }); break; } } }
+  const L = B.filter(() => r() < .45).map(b => `<line x1="${b.x}" y1="${b.y}" x2="260" y2="210" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" stroke-dasharray="3 5"/>`);
+  const C = 'fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"';
+  const eye = `<g class="par" data-d="10"><g class="pb eye">
+    <path ${C} d="M62 112V86a18 18 0 0 1 18-18h26M414 68h26a18 18 0 0 1 18 18v26M458 308v26a18 18 0 0 1-18 18h-26M106 352H80a18 18 0 0 1-18-18v-26"/>
+    <g class="lid"><path d="M96 216Q260 76 424 216Q260 356 96 216Z" fill="#04050c" opacity=".55"/>
+    <path d="M90 210Q260 70 430 210Q260 350 90 210Z" fill="#f1f0ff" stroke="#04050c" stroke-width="5" stroke-linejoin="round"/>
+    <clipPath id="eyeClip"><path d="M90 210Q260 70 430 210Q260 350 90 210Z"/></clipPath>
+    <g clip-path="url(#eyeClip)"><g id="pupil"><circle cx="260" cy="210" r="66" fill="#ff3d8b" stroke="#04050c" stroke-width="5"/><circle cx="260" cy="210" r="46" fill="none" stroke="#04050c" stroke-opacity=".25" stroke-width="3" stroke-dasharray="4 7"/><circle cx="260" cy="210" r="27" fill="#04050c"/><circle cx="282" cy="186" r="15" fill="#ffd60a"/><circle cx="244" cy="230" r="5" fill="#fff" opacity=".8"/></g>
+    <rect class="scan" x="90" y="80" width="340" height="4" fill="#ffd60a" opacity=".85"/></g></g>
+    <g font-family="Unbounded,sans-serif" font-weight="800"><rect x="300" y="300" width="150" height="40" rx="20" fill="#ffd60a" stroke="#04050c" stroke-width="3"/><text x="375" y="326" text-anchor="middle" font-size="15" fill="#0f1130">DEV 31.4%</text></g>
+  </g></g>`;
+  svg.innerHTML = `<g class="par" data-d="6">${L.join('')}</g>` + B.map((b, i) => `<g class="par" data-d="${(4 + b.r / 4).toFixed(1)}"><g class="pb" style="animation-delay:${(.3 + i * .03).toFixed(2)}s"><g class="float"><circle cx="${b.x + 3}" cy="${b.y + 4}" r="${b.r}" fill="#04050c" opacity=".5"/><circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${cols[b.c]}" stroke="#04050c" stroke-width="2.5"/><circle cx="${b.x - b.r * .35}" cy="${b.y - b.r * .38}" r="${b.r * .22}" fill="#fff" opacity="${b.c === 2 ? 0 : .3}"/></g></g></g>`).join('') + eye;
   const h = $('#h1'); let k = 0;
   h.innerHTML = h.innerHTML.split('<br>').map(l => l.split(' ').map(w => `<span class="w" style="animation-delay:${(k++ * .09).toFixed(2)}s">${w}</span>`).join(' ')).join('<br>');
   if (!still) {
     const hero = $('.hero'); let raf = 0;
-    hero.addEventListener('pointermove', e => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const rc = hero.getBoundingClientRect(); const x = (e.clientX - rc.left) / rc.width - .5, y = (e.clientY - rc.top) / rc.height - .5; $$('#heroArt .par').forEach(g => { const d = +g.dataset.d; g.style.transform = `translate(${(-x * d * 2).toFixed(1)}px,${(-y * d * 2).toFixed(1)}px)`; }); }); });
-    hero.addEventListener('pointerleave', () => $$('#heroArt .par').forEach(g => g.style.transform = ''));
+    hero.addEventListener('pointermove', e => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const rc = hero.getBoundingClientRect(); const x = (e.clientX - rc.left) / rc.width - .5, y = (e.clientY - rc.top) / rc.height - .5; $$('#heroArt .par').forEach(g => { const d = +g.dataset.d; g.style.transform = `translate(${(-x * d * 2).toFixed(1)}px,${(-y * d * 2).toFixed(1)}px)`; }); lookAt(e.clientX, e.clientY); }); });
+    hero.addEventListener('pointerleave', () => { $$('#heroArt .par').forEach(g => g.style.transform = ''); $('#pupil').style.transform = ''; });
+    function lookAt(cx, cy) { const rc = svg.getBoundingClientRect(), k = rc.width / 520, ex = rc.left + 260 * k, ey = rc.top + 210 * k, dx = cx - ex, dy = cy - ey, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / (260 * k)); $('#pupil').style.transform = `translate(${(dx / d * m * 48).toFixed(1)}px,${(dy / d * m * 30).toFixed(1)}px)`; }
   }
 }
 
@@ -300,7 +312,7 @@ $('#openAl').onclick = () => {
   renderAlertLog(); $('#dlgAl').showModal();
 };
 $('#aNotify').addEventListener('change', async e => { if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { e.target.checked = false; toast('Your browser hasn’t allowed notifications'); } } });
-$('#aTest').onclick = () => { if (!PLAN.isPro()) return openUpgrade(); saveAl(); if (!tgSend('✅ soi. is hooked up to Telegram. KOL alerts land here while the page is open. LFG.')) toast('Fill in the bot token and chat id first'); else toast('Test ping sent, check Telegram'); };
+$('#aTest').onclick = () => { if (!PLAN.isPro()) return openUpgrade(); saveAl(); if (!tgSend('✅ Degen Eye is hooked up to Telegram. KOL alerts land here while the page is open. LFG.')) toast('Fill in the bot token and chat id first'); else toast('Test ping sent, check Telegram'); };
 function saveAl() { AL.cfg = { tgToken: $('#aTok').value.trim(), tgChat: $('#aChat').value.trim(), notify: $('#aNotify').checked, wl: $('#aWl').checked, multi: $('#aMulti').checked, mine: $('#aMine').checked, smart: $('#aSmart').checked, top: $('#aTop').checked, minUsd: +$('#aMin').value || 0 }; sv('soi.alerts', AL.cfg); }
 $('#alForm').addEventListener('submit', e => { if (e.submitter?.value !== 'ok') return; saveAl(); toast('Alerts saved'); });
 

@@ -1,4 +1,4 @@
-# soi. — memecoin x-ray
+# Degen Eye — memecoin x-ray
 
 Paste a CA and see who really holds it: rug checks, holder bubble map, dev wallet and dev alts, KOL bags (with PnL), a 0–100 safety score. Live hot memecoins on Solana / BSC / Robinhood, KOL trade feed, smart money and a call-out tracker.
 

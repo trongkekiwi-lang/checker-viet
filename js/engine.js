@@ -1,4 +1,4 @@
-/* soi. engine — pure holder analysis (no network), shared by every feature.
+/* Degen Eye engine — pure holder analysis (no network), shared by every feature.
  *
  * Ported from crawlscan detect.py (MIT): cluster wallets into "operators" with union-find, "packs",
  * dump impact 1-(R/(R+q))^2, weighted 0–100 score with hard gates, rug projection.

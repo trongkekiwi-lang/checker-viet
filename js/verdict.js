@@ -1,4 +1,4 @@
-/* soi. verdict — folds every signal into a green / yellow / red verdict with reasons.
+/* Degen Eye verdict — folds every signal into a green / yellow / red verdict with reasons.
  * Pure: only reads data already loaded in R, no network.
  * Each signal: {t: sentence, sev: severity 0–100 (higher = worse), good: true if it is a plus, area} */
 (function (root) {

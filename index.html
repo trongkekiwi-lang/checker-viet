@@ -3,17 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>soi. | memecoin x-ray</title>
+<title>Degen Eye | memecoin x-ray</title>
 <meta name="description" content="Paste a CA, see who really holds it: rug checks, holder bubble map, dev wallets, KOL bags. Live hot memecoins on Solana, BSC and Robinhood.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#151b6e">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="#"><i></i>soi.</a>
+    <a class="logo" href="#" aria-label="Degen Eye home"><img src="img/logo.svg" alt="" width="34" height="34"><span>degen eye<b>.</b></span></a>
     <div class="links">
       <a href="#board">Hot board</a>
       <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
@@ -32,17 +35,17 @@
 <header class="hero">
   <div class="wrap">
     <div>
-      <h1 id="h1">Paste the CA.<br>X-ray every bag.</h1>
+      <h1 id="h1">Paste the CA.<br>Eye every bag.</h1>
       <p class="lead">One screen, four answers: is it a rug, who actually holds it, which KOLs are aping, and should you ape too. Solana, BSC, Robinhood chain.</p>
       <form class="ca" id="caForm" autocomplete="off">
         <input id="caIn" placeholder="Paste a token CA or a wallet…" aria-label="Contract address or wallet" spellcheck="false">
-        <button type="submit">Soi</button>
+        <button type="submit">Scan</button>
       </form>
       <div class="chips" id="recent"></div>
     </div>
     <svg id="heroArt" viewBox="0 0 520 420" aria-hidden="true"></svg>
   </div>
-  <svg class="sticker" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="cp" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs><circle cx="50" cy="50" r="48" fill="#ffd60a" stroke="#0f1130" stroke-width="3"/><text font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#0f1130" letter-spacing="1.5"><textPath href="#cp" textLength="236">DYOR · NOT FINANCIAL ADVICE · NGMI? ·</textPath></text><circle cx="50" cy="50" r="13" fill="#ff3d8b" stroke="#0f1130" stroke-width="3"/></svg>
+  <svg class="sticker" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="cp" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs><circle cx="50" cy="50" r="48" fill="#ffd60a" stroke="#0f1130" stroke-width="3"/><text font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#0f1130" letter-spacing="1.5"><textPath href="#cp" textLength="236">DEGEN EYE · DYOR · NFA · NGMI? ·</textPath></text><path d="M32 50Q50 34 68 50Q50 66 32 50Z" fill="#fff" stroke="#0f1130" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="50" r="8" fill="#ff3d8b" stroke="#0f1130" stroke-width="2.5"/><circle cx="50" cy="50" r="3.2" fill="#0f1130"/></svg>
 </header>
 
 <section id="report" class="band" hidden>
@@ -134,7 +137,7 @@
         <div class="card"><h3><span class="dot" style="background:var(--pink)"></span><span id="coTopH">Callers who are cooking</span></h3><p class="mute small" style="margin:0">Average x since the call, across the calls loaded. Tap to see the 30d track record.</p><div class="cotop" id="coTop"></div></div>
       </aside>
     </div>
-    <p class="note">"From X" source: soi. reads posts with a CA from KOLs and accounts with real engagement, pulls the price at post time from GeckoTerminal candles, and matches KOL onchain wallets to see if they bought before calling or already dumped. GMGN Call-out runs alongside. A call is a public shill, not a buy signal. X-ray the CA before you ape.</p>
+    <p class="note">"From X" source: Degen Eye reads posts with a CA from KOLs and accounts with real engagement, pulls the price at post time from GeckoTerminal candles, and matches KOL onchain wallets to see if they bought before calling or already dumped. GMGN Call-out runs alongside. A call is a public shill, not a buy signal. X-ray the CA before you ape.</p>
   </div>
 </section>
 
@@ -168,7 +171,7 @@
 
 <footer>
   <div class="wrap">
-    <div><b style="font-family:var(--d)">soi.</b> A research tool, not financial advice. DYOR.</div>
+    <div><b style="font-family:var(--d)">degen eye.</b> A research tool, not financial advice. DYOR.</div>
     <div>Data: <a href="https://gmgn.ai" target="_blank" rel="noopener">GMGN</a>, <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Wallet clustering ideas from crawlscan and aiagentzoo.</div>
   </div>
 </footer>
@@ -240,7 +243,7 @@
 </form></dialog>
 
 <dialog id="dlgUp" class="wide upd"><form method="dialog" id="upForm">
-  <p class="upk">soi. premium</p>
+  <p class="upk">degen eye premium</p>
   <h3>See it first. Ape early. Dodge the rug.</h3>
   <p class="upr" id="upReason" hidden></p>
   <div class="upg">

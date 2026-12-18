@@ -1,4 +1,4 @@
-/* soi. top — top KOL board and smart money feed.
+/* Degen Eye top — top KOL board and smart money feed.
  * Ideas from solana-alpha-tracker (MIT): sourced KOL list, PnL ranking, "unusual size" vs the wallet's average buy. */
 const TOP = { stats: ld('soi.topStats', {}), sort: 'score', busy: false, sm: [], smSide: 'all' };
 const TOP_TTL = 36e5;

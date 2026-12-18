@@ -1,4 +1,4 @@
-/* soi. wallet — paste any wallet: PnL, winrate, style, how often it got rugged, whether its current bags are at risk.
+/* Degen Eye wallet — paste any wallet: PnL, winrate, style, how often it got rugged, whether its current bags are at risk.
  * Data: GMGN wallet_stats (30d, 7d), wallet_activity (latest trades), wallet_token_balance (real balances),
  * DexScreener (current price and liquidity per token). */
 const RW = { cur: null };

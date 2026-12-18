@@ -1,4 +1,4 @@
-/* soi. forensics — onchain read of every wallet: dev wallet, suspected dev alts, holder classes, twin wallets,
+/* Degen Eye forensics — onchain read of every wallet: dev wallet, suspected dev alts, holder classes, twin wallets,
  * slow dumpers, wash trading and total % of supply held by the dev camp.
  * Only real data from GMGN (holders, wallet activity, top traders, wallet_stats) plus traced funding chains.
  * Pure module: no DOM, runs in Node for tests. */

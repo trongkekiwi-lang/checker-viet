@@ -1,4 +1,4 @@
-/* soi. util — shared helpers: DOM, storage, number formatting */
+/* Degen Eye util — shared helpers: DOM, storage, number formatting */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

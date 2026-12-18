@@ -1,4 +1,4 @@
-/* soi. plan — Free and Premium $88/month.
+/* Degen Eye plan — Free and Premium $88/month.
  * Free: verdict card, safety checks, hot board, top 5 KOLs, 10 scans a day, 5-token watchlist.
  * Premium: full X narrative, full dev history, KOL side wallets and clusters, KOL PnL, full top KOLs, smart money, Telegram alerts, unlimited.
  * The paid-API part (X narrative) is locked server-side with a signed token; the rest is locked in the UI. */

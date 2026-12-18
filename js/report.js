@@ -1,4 +1,4 @@
-/* soi. report — x-ray a CA: load data step by step, run engine + verdict, render the report */
+/* Degen Eye report — x-ray a CA: load data step by step, run engine + verdict, render the report */
 const KIND = { dev: ['#ffd60a', 'Dev / creator'], kol: ['#ff3d8b', 'KOL'], rat: ['#ff8a00', 'Sniper / bundler / insider'], sm: ['#00c2a8', 'Smart money'], lp: ['#3b4dff', 'Pool / LP'], lock: ['#12b76a', 'Lock / burn'], cex: ['#9aa0c8', 'CEX / contract'], h: ['#5d6396', 'Holder'] };
 const OPC = ['#ff3d8b', '#ff8a00', '#00c2a8', '#ffd60a', '#7d8bff', '#e8452c', '#12b76a', '#c46bff', '#3ec8ff', '#ff9ecb'];
 const WHY = { funder: 'same funding wallet', funder2: 'shared funding 2 hops back', funder3: 'shared funding 3 hops back', direct: 'sent to each other', pack: 'bought in the same second, similar size' };

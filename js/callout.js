@@ -1,4 +1,4 @@
-/* soi. callout — "call out" feed: someone calls a token, we snapshot price and mcap at the call
+/* Degen Eye callout — "call out" feed: someone calls a token, we snapshot price and mcap at the call
  * and track how many x it did since.
  * Main source: soi. reads call posts on X itself (/api/xcall: twitterapi.io + DexScreener + GeckoTerminal),
  *   matched with KOL onchain wallets to see if they bought before calling, still hold or dumped (GMGN wallet_activity).
@@ -19,7 +19,7 @@ async function pfInit() {
   if (!XC.on && CO.src === 'x') { CO.src = PF.on ? 'auto' : 'gmgn'; setSeg('#coSrc', CO.src); }
 }
 
-/* ===== soi. X source ===== */
+/* ===== Degen Eye X source ===== */
 async function xcLoad(force) {
   if (XC.data && !force && Date.now() - XC.at < 6e4) return XC.data;
   const d = await J('/api/xcall', {}, 65000);

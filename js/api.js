@@ -1,4 +1,4 @@
-/* soi. api — every network call lives here */
+/* Degen Eye api — every network call lives here */
 const CH = { solana: 'Solana', bsc: 'BSC', robinhood: 'Robinhood' };
 const GC = { solana: 'sol', bsc: 'bsc', robinhood: 'robinhood' };          // GMGN chain names
 const GT_NET = { solana: 'solana', bsc: 'bsc', robinhood: 'robinhood' };

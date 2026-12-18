@@ -1,4 +1,4 @@
-/* soi. share — draws a 1200×675 report card for X / Telegram */
+/* Degen Eye share — draws a 1200×675 report card for X / Telegram */
 const SHARE_COL = { red: '#ff4d3d', yellow: '#ffd60a', green: '#12b76a' };
 
 function wrapText(ctx, text, maxW) {
@@ -48,7 +48,7 @@ async function drawShare(R) {
     const sx = 64 + i * 240; x.fillStyle = '#12152b'; x.fillRect(sx, 540, 224, 84); x.strokeStyle = '#262a4d'; x.lineWidth = 2; x.strokeRect(sx, 540, 224, 84);
     x.fillStyle = '#9a9cc2'; x.font = `500 18px ${B}`; x.fillText(s[0], sx + 18, 572); x.fillStyle = '#f1f0ff'; x.font = `800 28px ${B}`; x.fillText(s[1], sx + 18, 608);
   });
-  x.fillStyle = '#ff3d8b'; x.font = `900 40px ${D}`; x.textAlign = 'right'; x.fillText('soi.', W - 56, 612);
+  x.fillStyle = '#ff3d8b'; x.font = `900 40px ${D}`; x.textAlign = 'right'; x.fillText('degen eye.', W - 56, 612);
   x.fillStyle = '#9a9cc2'; x.font = `500 16px ${B}`; x.fillText('DYOR · NFA · don\'t be exit liquidity', W - 56, 640); x.textAlign = 'left';
   return c;
 }
@@ -61,7 +61,7 @@ async function openShare(R) {
   box.innerHTML = `<img src="${url}" alt="Report card ${esc(tokenMeta(R).sym)}">`;
   const V = R.V, sym = tokenMeta(R).sym;
   const txt = `$${sym} x-rayed at ${V.score}/100 (${V.title})\n${V.reasons.slice(0, 3).map(r => (r.good ? '✅ ' : '⚠️ ') + r.t).join('\n')}\n\n${location.href.split('#')[0]}#${R.ca}`;
-  $('#shareDl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = `soi-${sym}.png`; a.click(); };
+  $('#shareDl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = `degen-eye-${sym}.png`; a.click(); };
   $('#shareCopy').onclick = async () => {
     try { const blob = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied'); }
     catch (e) { toast('Browser won\'t copy images, download it instead'); }
