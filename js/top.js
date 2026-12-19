@@ -105,7 +105,7 @@ function renderSmart() {
   const pro = PLAN.isPro();
   const hot = Object.entries(g).sort((a, b) => b[1].set.size - a[1].set.size || b[1].usd - a[1].usd).slice(0, 10);
   const mx = Math.max(1, ...hot.map(h => h[1].set.size));
-  const hb = ([a, v]) => `<button type="button" data-ca="${esc(a)}"><span class="tk">${v.logo ? `<img src="${esc(v.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(v.sym)}</span>`}<b>${esc(v.sym)}</b></span><span class="bar"><i style="width:${(v.set.size / mx * 100).toFixed(0)}%"></i></span><small><b>${v.set.size}</b> wallets · ${usd(v.usd)}</small></button>`;
+  const hb = ([a, v]) => `<button type="button" data-ca="${esc(a)}"><span class="tk">${tokLogo('solana', a, v.logo, v.sym)}<b>${esc(v.sym)}</b></span><span class="bar"><i style="width:${(v.set.size / mx * 100).toFixed(0)}%"></i></span><small><b>${v.set.size}</b> wallets · ${usd(v.usd)}</small></button>`;
   $('#smHot').innerHTML = hot.length ? (pro || hot.length <= FREE_SM ? hot.map(hb).join('') : hot.slice(0, FREE_SM).map(hb).join('') + lockBox(hot.slice(FREE_SM).map(hb).join(''), `${hot.length - FREE_SM} more tokens being accumulated`, 'See what smart money is loading before it sends')) : '<p class="mute small">Smart money hasn\'t loaded anything in the last hour.</p>';
   const list = all.filter(x => f === 'all' || (f === 'buy' && x.side === 'buy') || (f === 'big' && x._mult >= 3)).slice(0, 60);
   const fi = x => {

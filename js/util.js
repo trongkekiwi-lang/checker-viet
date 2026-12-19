@@ -45,4 +45,18 @@ const isEvm = a => /^0x[0-9a-fA-F]{40}$/.test(a);
 const isSol = a => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 const same = (a, b) => !!a && !!b && (isEvm(a) ? a.toLowerCase() === b.toLowerCase() : a === b);
 const initials = s => esc((s || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?');
+/* token logo with fallbacks: the source we have → DexScreener's token icon → a colored initials badge */
+const DS_ICON = (chain, ca) => ca ? `https://dd.dexscreener.com/ds-data/tokens/${chain || (isEvm(ca) ? 'bsc' : 'solana')}/${isEvm(ca) ? ca.toLowerCase() : ca}.png` : '';
+const phHue = s => { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
+const phSpan = (sym, cls = 'ph2') => `<span class="${cls}" style="--h:${phHue(sym)}">${initials(sym)}</span>`;
+function tokLogo(chain, ca, src, sym, cls = 'ph2', lazy = true) {
+  const alts = [...new Set([src, DS_ICON(chain, ca)].filter(Boolean))];
+  if (!alts.length) return phSpan(sym, cls);
+  return `<img src="${esc(alts[0])}" alt="" ${lazy ? 'loading="lazy" ' : ''}referrerpolicy="no-referrer" data-alt="${esc(alts.slice(1).join('|'))}" data-sym="${esc(sym || '?')}" data-cls="${cls}" onerror="logoErr(this)">`;
+}
+function logoErr(el) {
+  const a = (el.dataset.alt || '').split('|').filter(Boolean);
+  if (a.length) { el.dataset.alt = a.slice(1).join('|'); el.src = a[0]; return; }
+  const t = document.createElement('template'); t.innerHTML = phSpan(el.dataset.sym, el.dataset.cls); el.replaceWith(t.content.firstChild);
+}
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';

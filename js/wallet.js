@@ -131,7 +131,7 @@ function renderWallet(W) {
   const sum = W.sum;
   const buckets = [['Down 50%+', ps.pnl_lt_nd5_num, 'var(--red)'], ['Down <50%', ps.pnl_nd5_0x_num, '#ff9a8a'], ['Up <2x', ps.pnl_0x_2x_num, '#9fd3ff'], ['2x–5x', ps.pnl_2x_5x_num, 'var(--grn)'], ['5x+', ps.pnl_gt_5x_num, 'var(--yel)']];
   const bt = buckets.reduce((t, b) => t + (+b[1] || 0), 0) || 1;
-  const posRow = p => `<tr data-ca="${esc(p.ca)}"><td><div class="tk">${p.logo ? `<img src="${esc(p.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(p.sym)}</span>`}<div><b>${esc(p.sym)}</b><small>${age(p.first * 1000)} ago</small></div></div></td>
+  const posRow = p => `<tr data-ca="${esc(p.ca)}"><td><div class="tk">${tokLogo('solana', p.ca, p.logo, p.sym)}<div><b>${esc(p.sym)}</b><small>${age(p.first * 1000)} ago</small></div></div></td>
     <td class="r">${usd(p.buyUsd)}</td><td class="r">${usd(p.sellUsd)}</td><td class="r">${p.leftQty ? usd(p.leftUsd) + (p.verified ? '' : ' <small class="mute">est.</small>') : '<span class="mute">exited</span>'}</td>
     <td class="r"><b class="${p.pnl >= 0 ? 'up' : 'dn'}">${p.pnl >= 0 ? '+' : ''}${usd(p.pnl)}</b>${p.partial ? '<br><small class="mute">recent buys only</small>' : ''}</td>
     <td>${p.rugged ? '<span class="cls" style="--c:var(--red)">Got rugged</span>' : p.escaped ? '<span class="cls" style="--c:var(--grn)">Escaped</span>' : p.dead ? '<span class="cls" style="--c:var(--mute)">Dead token</span>' : p.risk.length ? `<span class="cls" style="--c:var(--yel)">${esc(p.risk[0])}</span>` : ''}</td></tr>`;

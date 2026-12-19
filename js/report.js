@@ -330,7 +330,7 @@ function recordKolHits(R) {
 /* ---------- render ---------- */
 function tokenMeta(R) {
   const P = R.P || {}, gi = R.gi || {}, b = P.baseToken || {};
-  return { sym: b.symbol || gi.symbol || '?', name: b.name || gi.name || '', img: P.info?.imageUrl || gi.logo || R.gt?.image_url || '' };
+  return { sym: b.symbol || gi.symbol || '?', name: b.name || gi.name || '', img: P.info?.imageUrl || gi.logo || R.gt?.image_url || R.rc?.fileMeta?.image || '' };
 }
 function renderReport(R) {
   const P = R.P || {}, gi = R.gi || {}, ca = R.ca, m = tokenMeta(R);
@@ -348,7 +348,7 @@ function renderReport(R) {
   $('#repIn').innerHTML = `
   <div class="vcard lvl-${V.level}">
     <div class="vtok">
-      ${m.img ? `<img src="${esc(m.img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${initials(m.sym)}'}))">` : `<span class="ph">${initials(m.sym)}</span>`}
+      ${tokLogo(R.chain, ca, m.img, m.sym, 'ph', false)}
       <div><h2>${esc(m.sym)}<small>${esc(m.name)}</small></h2>
         <div class="addr"><span class="ch ${esc(R.chain)}">${esc(CH[R.chain])}</span><button type="button" data-copy="${esc(ca)}" title="Copy CA">${esc(short(ca))}</button>${gi.launchpad_platform ? `<span class="pill">${esc(gi.launchpad_platform)}</span>` : ''}<span class="mute">${age((+gi.open_timestamp || +gi.creation_timestamp) * 1000 || P.pairCreatedAt)}</span></div>
         <div class="vstats">
