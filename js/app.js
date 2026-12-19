@@ -328,5 +328,6 @@ setInterval(() => { if (!document.hidden || (alertsOn() && AL.cfg.smart !== fals
 setInterval(() => { if (!document.hidden) loadTop(); }, 6e5);
 setInterval(() => { if (!document.hidden) refreshWL(); }, 30000);
 setInterval(() => { if (!document.hidden) loadMetas(); }, 120000);
-{ const h0 = decodeURIComponent(location.hash.slice(1)); if (isEvm(h0) || isSol(h0)) check(h0); }
+// wait until every script (top.js, callout.js…) has loaded before opening a report from the link
+document.addEventListener('DOMContentLoaded', () => { const h0 = decodeURIComponent(location.hash.slice(1)); if (isEvm(h0) || isSol(h0)) check(h0); });
 setInterval(() => $$('.cd[data-at]').forEach(e => { e.textContent = Math.max(0, Math.ceil((+e.dataset.at - Date.now()) / 1000)); }), 1000);

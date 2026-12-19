@@ -701,7 +701,7 @@ function cardSocial(R, V, m) {
     ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>` : ''}
     ${R.gi ? `<div class="facts"><div><small>X renames</small><b>${(dv.twitter_name_change_history || []).length}x</b></div><div><small>Dev deleted promo posts</small><b>${val(dv.twitter_del_post_token_count, ' tokens')}</b></div><div><small>Logo reused on</small><b>${val(gi.image_dup_count, ' other tokens')}</b></div><div><small>This X account is tied to</small><b>${val(dv.twitter_create_token_count, " tokens")}</b></div></div>` : gmWait(R, 'community stats')}
     ${xBlock(R)}
-    ${xCoinBlock(R)}${pfCoinBlock(R)}
+    ${typeof xCoinBlock === 'function' ? xCoinBlock(R) : ''}${typeof pfCoinBlock === 'function' ? pfCoinBlock(R) : ''}
     <ul class="checks">${checksFor(V, 'social')}</ul>
     <div class="links2">${links.map(l => `<a href="${esc(safeUrl(l[1]))}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}<a href="${esc(xq)}" target="_blank" rel="noopener">${esc('$' + m.sym)} chatter on X</a><a href="${esc(xca)}" target="_blank" rel="noopener">Who posted the CA</a></div></div>`;
 }
