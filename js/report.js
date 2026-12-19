@@ -68,6 +68,7 @@ async function check(raw) {
   // GMGN rate-limited: auto retry when it expires (max 3 times) to fill in the real numbers
   for (let k = 0; k < 8 && gmMissing(R) && my === scanId; k++) {
     if (k === 7) R.lastTry = true;
+    if (GMGN.banUntil - Date.now() > 120e3) break;   // long ban: show what we have now instead of spinning
     R.retryAt = Math.max(GMGN.banUntil, Date.now()) + 1500; draw();
     await sleep(R.retryAt - Date.now());
     if (my !== scanId) return;
@@ -464,7 +465,11 @@ function quickAnswers(R) {
   // 3. KOLs in?
   let k;
   const L = R.kolH;
-  if (L === undefined || L === null) k = qa('KOLs in?', wait, 'Checking KOL wallets', 'n');
+  const kh = kolHolders(R);
+  if ((L === undefined || L === null) && kh) k = kh.length
+    ? qa('KOLs in?', `${kh.length} IN TOP 100`, esc(kh.slice(0, 2).map(x => `${x.n} ${pp(x.p)}`).join(' · ')), 'g')
+    : qa('KOLs in?', 'NONE IN TOP 100', 'No known KOL wallet in the top holders', 'n');
+  else if (L === undefined || L === null) k = qa('KOLs in?', wait, 'Checking KOL wallets', 'n');
   else if (!L.length) k = qa('KOLs in?', 'NONE YET', 'No known KOL wallet traded it', 'n');
   else {
     const hold = L.filter(x => +x.balance > 0).length, top = L.slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0))[0];
@@ -476,8 +481,36 @@ function quickAnswers(R) {
   const x = R.xn, info = R.P?.info || {}, lk = R.gi?.link || {};
   const soc = [...new Set([...(info.socials || []).map(s => s.type === 'twitter' ? 'X' : s.type === 'telegram' ? 'TG' : s.type), (info.websites || []).length ? 'Web' : '', lk.twitter_username ? 'X' : '', lk.telegram ? 'TG' : '', lk.website ? 'Web' : ''].filter(Boolean))];
   if (x?.ok && (x.narrative?.length || x.summary)) n = qa('Narrative?', esc((x.narrative?.[0] || 'TALKED ABOUT').toUpperCase()), esc((x.summary || '').slice(0, 90)) + ((x.summary || '').length > 90 ? '…' : ''), 'n');
-  else n = qa('Narrative?', soc.length ? esc(soc.join(' · ')) : 'NO SOCIALS', soc.length ? 'Socials linked, see the Social tab' : 'No X, Telegram or website linked', soc.length ? 'n' : 'w');
+  else {
+    const desc = String(R.gt?.description || lk.description || info.description || '').replace(/\s+/g, ' ').trim();
+    const theme = narTheme(R, desc);
+    n = qa('Narrative?', esc(theme || (soc.length ? soc.join(' · ') : 'NO SOCIALS')), desc ? esc(desc.slice(0, 90)) + (desc.length > 90 ? '…' : '') : soc.length ? 'Socials: ' + esc(soc.join(' · ')) : 'No X, Telegram or website linked', soc.length || desc ? 'n' : 'w');
+  }
   return `<div class="qgrid">${r}${h}${k}${n}</div>`;
+}
+/* known KOL wallets sitting in the holder list (works even when the KOL feed is down) */
+let KOLMAP = null;
+function kolMap() {
+  if (KOLMAP) return KOLMAP;
+  const m = {};
+  (window.SOI_VERIFIED || []).forEach(x => { if (x.a) m[x.a] = x.n; });
+  ((typeof TOP !== 'undefined' && TOP.server) || []).forEach(r => (r.wallets || [r.addr]).forEach(a => { if (a) m[a] = r.name; }));
+  (S.kols || []).forEach(k => { if (k.addr) m[k.addr] = k.name; });
+  if (typeof TOP !== 'undefined' && TOP.server) KOLMAP = m;
+  return m;
+}
+function kolHolders(R) {
+  const hs = R.hs || (R.hRaw?.length ? normHolders(R) : null);
+  if (!hs) return null;
+  const m = kolMap();
+  return hs.filter(h => m[h.addr]).map(h => ({ n: m[h.addr], p: h.pct, a: h.addr })).sort((a, b) => b.p - a.p);
+}
+/* a one-word theme for the narrative box, from the token's name and pitch */
+const NAR_THEMES = [['AI MEME', /\b(ai|agent|gpt|llm|neural|bot)\b/i], ['DOG MEME', /\b(dog|doge|shib|inu|puppy|pup)\b/i], ['CAT MEME', /\b(cat|kitty|meow|nyan)\b/i], ['FROG MEME', /\b(frog|pepe)\b/i], ['POLITICS MEME', /\b(trump|maga|elon|president|vote)\b/i], ['CHINESE MEME', /[\u4e00-\u9fff]/], ['GAMING', /\b(game|gaming|play)\b/i], ['RWA', /\b(rwa|stock|gold|real.world)\b/i], ['CULT / COMMUNITY', /\b(cult|community|cto)\b/i]];
+function narTheme(R, desc) {
+  const m = tokenMeta(R), t = `${m.sym} ${m.name} ${desc}`;
+  const hit = NAR_THEMES.find(([, re]) => re.test(t));
+  return hit ? hit[0] : '';
 }
 function dataHealth(R) {
   const st = (ok, wait) => ok ? 'ok' : wait ? 'wait' : 'na';
@@ -737,7 +770,11 @@ function cardKol(R, V) {
   const mine = (R.hs || []).filter(h => S.kols.some(k => same(k.addr, h.addr)));
   let body;
   if (R.kolH === undefined) body = '<p class="load">Checking which KOLs aped in</p>';
-  else if (R.kolH === null) body = gmWait(R, 'the KOL list');
+  else if (R.kolH === null) {
+    const kh = kolHolders(R);
+    body = kh && kh.length ? `<p class="small"><b>${kh.length}</b> known KOL wallets sit in the top holders.</p><div class="kl">` + kh.slice(0, 20).map(x => `<div class="kolrow"><b>${esc(x.n)}</b><span>${pp(x.p)} of supply</span><div class="pnl"><span class="pill">holding</span><a class="pill" href="${expAddr(R.chain, esc(x.a))}" target="_blank" rel="noopener">${esc(short(x.a))}</a></div></div>`).join('') + '</div>'
+      : kh ? `<div class="empty">No known KOL wallet in the top 100 holders.</div>${R.gaveUp ? "" : `<p class="load small">Checking KOL trades · ${scanPct(R)}%</p>`}` : gmWait(R, "the KOL list");
+  }
   else if (!L.length) body = '<div class="empty">No known KOL wallet has traded this token.</div>';
   else {
     const hold = L.filter(x => +x.balance > 0).length;

@@ -34,6 +34,8 @@ const GMGN = {
   rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // slower than 5/s and synced to X-RateLimit-Remaining to avoid the 30s penalty
   q: [], busy: false, ok: null, banUntil: 0, directBan: 0, proxyBan: 0,
 };
+/* remember a GMGN ban across reloads: hitting a banned key again only makes the ban longer */
+try { GMGN.directBan = +localStorage.getItem('soi.gmban') || 0; } catch (e) {}
 // banUntil = no way to reach GMGN at all (direct key limited and the backup-key proxy is limited or unavailable)
 const gmBanned = () => Date.now() < GMGN.banUntil;
 const gmProxyUsable = () => GMGN.proxy !== false && !KEYS.gmgn && Date.now() >= GMGN.proxyBan;
@@ -119,6 +121,7 @@ async function gmRun(job, w, tries = 0) {
       if (j.error === 'RATE_LIMIT_BANNED' || wait > 8000 || tries >= 2) {
         // direct key limited: switch to the backup-key proxy if we can, otherwise stop and let the page use backups
         GMGN.directBan = Date.now() + Math.max(wait, 30000);
+        try { localStorage.setItem('soi.gmban', GMGN.directBan); } catch (e) {}
         if (!job.body && gmProxyUsable() && PROXY_ANY.has(job.path) && tries < 3) return gmRun(job, w, tries + 1);
         GMGN.banUntil = GMGN.directBan;
         GMGN.q.splice(0).forEach(q => q.rej(new Error('GMGN rate-limited our key')));
