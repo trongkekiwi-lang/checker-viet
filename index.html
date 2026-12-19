@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="img/logo.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="img/logo.svg?v=5" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="theme-color" content="#151b6e">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <nav>
@@ -110,7 +110,7 @@
       <thead><tr><th>#</th><th>KOL</th><th class="r">Score</th><th class="r">7d PnL</th><th class="r">Winrate</th><th class="r hide-s">Plays</th><th class="r hide-s">5x+ plays</th><th class="r hide-s">Avg hold</th><th class="hide-s">Just aped</th><th></th></tr></thead>
       <tbody id="topBody"></tbody>
     </table></div>
-    <p class="note">Pool: 38 KOL wallets with public sources (solana-alpha-tracker list) plus KOLs trading on GMGN. Score = 7d realized PnL, winrate and 5x plays, minus points for barely trading. Re-scored hourly. Tap a KOL to open the wallet on GMGN, tap a token to x-ray it.</p>
+    <p class="note">Pool: public KOL wallets (solana-alpha-tracker list) plus every KOL GMGN flags in its KOL feed and among top traders of the hottest tokens. Wallets of the same X account are merged into one row. Score = 7d realized PnL, winrate and 5x plays, minus points for barely trading. Built from one slow GMGN pass that everyone shares, so it barely touches GMGN. Tap a KOL to open the wallet on Solscan, tap a token to x-ray it.</p>
   </div>
 </section>
 
@@ -287,19 +287,20 @@
 </form></dialog>
 
 <div id="toast" role="status"></div>
-<script src="js/exchanges.js?v=4"></script>
-<script src="js/kols-verified.js?v=4"></script>
-<script src="js/util.js?v=4"></script>
-<script src="js/api.js?v=4"></script>
-<script src="js/plan.js?v=4"></script>
-<script src="js/engine.js?v=4"></script>
-<script src="js/forensics.js?v=4"></script>
-<script src="js/verdict.js?v=4"></script>
-<script src="js/report.js?v=4"></script>
-<script src="js/wallet.js?v=4"></script>
-<script src="js/share.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
-<script src="js/top.js?v=4"></script>
-<script src="js/callout.js?v=4"></script>
+<script src="js/exchanges.js?v=5"></script>
+<script src="js/kols-verified.js?v=5"></script>
+<script src="js/util.js?v=5"></script>
+<script src="js/api.js?v=5"></script>
+<script src="js/plan.js?v=5"></script>
+<script src="js/radar.js?v=5"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/forensics.js?v=5"></script>
+<script src="js/verdict.js?v=5"></script>
+<script src="js/report.js?v=5"></script>
+<script src="js/wallet.js?v=5"></script>
+<script src="js/share.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/top.js?v=5"></script>
+<script src="js/callout.js?v=5"></script>
 </body>
 </html>

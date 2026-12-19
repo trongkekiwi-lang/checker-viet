@@ -4,6 +4,7 @@ const TOP = { stats: ld('soi.topStats', {}), sort: 'score', busy: false, sm: [],
 const TOP_TTL = 36e5;
 
 function topCandidates() {
+  if (TOP.server?.length) return TOP.server.map(r => ({ addr: r.addr, name: r.name, av: r.av, src: 'gmgn', wallets: r.wallets }));
   const m = new Map();
   (window.SOI_VERIFIED || []).forEach(k => m.set(k.a, { addr: k.a, name: k.n, src: 'verified' }));
   // most active KOLs in the GMGN feed
@@ -19,8 +20,20 @@ function topScore(s) {
   const pnlPart = Math.sign(pnl) * Math.min(1, Math.log10(1 + Math.abs(pnl)) / 5.5);  // more profit = more points, caps around $300K
   return Math.round(Math.max(0, Math.min(100, (50 + pnlPart * 45 + (Math.min(win, 0.75) - 0.4) * 40 + Math.min(x5, 5) * 2) * (0.55 + 0.45 * conf))));
 }
+/* shared board file built offline by scripts/kolboard.js (one slow GMGN pass for everyone); falls back to scoring in the browser */
+async function loadTopServer() {
+  try {
+    const r = await fetch('data/kolboard.json', { cache: 'no-cache' }); if (!r.ok) return false;
+    const d = await r.json(); if (!d.rows?.length) return false;
+    TOP.server = d.rows; TOP.at = d.at;
+    d.rows.forEach(x => { TOP.stats[x.addr] = { t: d.at, s: x.s }; });
+    renderTop(null, '');
+    return true;
+  } catch (e) { return false; }
+}
 async function loadTop(force) {
   if (TOP.busy) return; TOP.busy = true;
+  if (await loadTopServer()) { TOP.busy = false; return; }
   const cands = topCandidates();
   const todo = cands.filter(c => force || !TOP.stats[c.addr] || Date.now() - TOP.stats[c.addr].t > TOP_TTL).slice(0, 24);
   let i = 0; TOP.waits = 0;
@@ -39,14 +52,14 @@ async function loadTop(force) {
 function topRows(cands) {
   return (cands || topCandidates()).map(c => { const r = TOP.stats[c.addr]; if (!r) return null; const s = r.s, st = s.pnl_stat || {}; const sc = topScore(s); if (sc == null) return null;
     return { ...c, s, sc, pnl: +s.realized_profit || 0, win: +st.winrate || 0, n: +st.token_num || 0, x5: +st.pnl_gt_5x_num || 0, hold: +st.avg_holding_period || 0, avg: (+s.total_cost || 0) / Math.max(1, +st.token_num || 1), name: s.tw ? '@' + s.tw : c.name, av: s.av || c.av };
-  }).filter(Boolean);
+  }).filter(Boolean).sort((a, b) => b.n - a.n).filter((r, i, a) => a.findIndex(x => x.name.toLowerCase() === r.name.toLowerCase()) === i);
 }
 const holdTxt = sec => !sec ? '–' : sec < 3600 ? Math.round(sec / 60) + 'm' : sec < 86400 ? (sec / 3600).toFixed(1) + 'h' : (sec / 86400).toFixed(1) + 'd';
 function renderTop(cands, msg) {
   const rows = topRows(cands), k = { score: 'sc', pnl: 'pnl', win: 'win', x5: 'x5' }[TOP.sort];
   rows.sort((a, b) => b[k] - a[k] || b.sc - a.sc);
   TOP.rank = rows.slice(0, 10).map(r => r.addr);
-  $('#topTxt').textContent = msg || `${rows.length} KOLs · scored at ${new Date(Math.max(0, ...rows.map(r => TOP.stats[r.addr].t))).toLocaleTimeString('en-US')}`;
+  $('#topTxt').textContent = msg || `${rows.length} KOLs · scored at ${new Date(Math.max(0, ...rows.map(r => TOP.stats[r.addr].t))).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
   if (!rows.length) { $('#topBody').innerHTML = `<tr><td colspan="10" class="mute" style="padding:24px 10px"><span class="load">Pulling every wallet's stats from GMGN</span></td></tr>`; return; }
   const recent = {};
   (FEED.list || []).filter(x => x.side === 'buy').forEach(x => { if (!recent[x.maker]) recent[x.maker] = x; });

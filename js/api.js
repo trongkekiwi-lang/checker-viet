@@ -32,11 +32,15 @@ const GMGN = {
   // rate limit weights per GMGN docs; Free tier: 5 points/s, max 5
   W: { '/v1/token/info': 1, '/v1/token/security': 1, '/v1/market/token_top_holders': 5, '/v1/market/rank': 4, '/v1/user/kol': 1, '/v1/user/smartmoney': 1, '/v1/user/wallet_stats': 5, '/v1/user/created_tokens': 2, '/v1/user/wallet_activity': 3, '/v1/user/wallet_token_balance': 1, '/v1/callout/global': 3, '/v1/callout/get_record': 3, '/v1/market/token_top_traders': 5 },
   rate: 1.5, cap: 5.4, tokens: 0, at: Date.now(),     // slower than 5/s and synced to X-RateLimit-Remaining to avoid the 30s penalty
-  q: [], busy: false, ok: null, banUntil: 0,
+  q: [], busy: false, ok: null, banUntil: 0, directBan: 0, proxyBan: 0,
 };
+// banUntil = no way to reach GMGN at all (direct key limited and the backup-key proxy is limited or unavailable)
 const gmBanned = () => Date.now() < GMGN.banUntil;
+const gmProxyUsable = () => GMGN.proxy !== false && !KEYS.gmgn && Date.now() >= GMGN.proxyBan;
 /* On Vercel, background calls (hot board, KOL feed, smart money, KOL scoring) go through /api/gmgn with CDN cache,
  * so many visitors still cost one GMGN call. CA scans call GMGN directly for speed. */
+// every read-only route the proxy serves (it rotates backup keys), used once our direct key is limited
+const PROXY_ANY = new Set(['/v1/token/info', '/v1/token/security', '/v1/market/token_top_holders', '/v1/market/token_top_traders', '/v1/market/rank', '/v1/market/token_kline', '/v1/user/kol', '/v1/user/smartmoney', '/v1/user/wallet_stats', '/v1/user/created_tokens', '/v1/user/wallet_activity']);
 const PROXY_OK = new Set(['/v1/market/rank', '/v1/user/kol', '/v1/user/smartmoney', '/v1/user/wallet_stats', '/v1/user/created_tokens', '/v1/user/wallet_activity']);
 GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = not tried yet
 const proxyUrl = (path, qs) => { const q = new URLSearchParams(qs); q.delete('timestamp'); q.delete('client_id'); q.set('p', path.replace('/v1/', '')); return '/api/gmgn?' + q; };
@@ -73,12 +77,19 @@ async function gmRun(job, w, tries = 0) {
   qs.set('client_id', crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
   try {
     let r = null;
-    if (!job.body && job.prio === 1 && GMGN.proxy !== false && PROXY_OK.has(job.path) && !KEYS.gmgn) {
+    const directOut = Date.now() < GMGN.directBan;
+    if (!job.body && gmProxyUsable() && PROXY_ANY.has(job.path) && ((job.prio === 1 && PROXY_OK.has(job.path)) || directOut)) {
       try {
         r = await fetch(proxyUrl(job.path, qs));
         if (!(r.headers.get('content-type') || '').includes('json')) { GMGN.proxy = false; r = null; } else if (r.status === 400 || r.status >= 500) r = null; else GMGN.proxy = true;
+        if (r && r.status === 429) {                       // every backup key is cooling down too
+          const pj = await r.clone().json().catch(() => ({}));
+          GMGN.proxyBan = Math.max(Date.now() + 15e3, (+pj.reset_at || 0) * 1000);
+          r = null;
+        }
       } catch (e) { GMGN.proxy = false; r = null; }
     }
+    if (!r && Date.now() < GMGN.directBan) { GMGN.banUntil = Math.min(GMGN.directBan, GMGN.proxy === false || KEYS.gmgn ? Infinity : GMGN.proxyBan || GMGN.directBan); throw new Error('GMGN rate-limited our keys'); }
     if (!r) r = await fetch(GMGN.host + job.path + '?' + qs, job.body ? { method: 'POST', headers: { 'X-APIKEY': GMGN.key, 'content-type': 'application/json' }, body: JSON.stringify(job.body) } : { headers: { 'X-APIKEY': GMGN.key } });
     const rem = r.headers.get('X-RateLimit-Remaining');
     if (rem !== null && isFinite(+rem)) { const now = Date.now(); GMGN.tokens = Math.min(GMGN.tokens + (now - GMGN.at) / 1000 * GMGN.rate, +rem); GMGN.at = now; }
@@ -86,8 +97,10 @@ async function gmRun(job, w, tries = 0) {
     if (r.status === 429) {
       const wait = (+r.headers.get('Retry-After') || 0) * 1000 || Math.max(0, (+j.reset_at || +r.headers.get('X-RateLimit-Reset') || 0) * 1000 - Date.now());
       if (j.error === 'RATE_LIMIT_BANNED' || wait > 8000 || tries >= 2) {
-        // banned: stop calling GMGN until it expires, fail queued calls so the page uses backups
-        GMGN.banUntil = Date.now() + Math.max(wait, 30000);
+        // direct key limited: switch to the backup-key proxy if we can, otherwise stop and let the page use backups
+        GMGN.directBan = Date.now() + Math.max(wait, 30000);
+        if (!job.body && gmProxyUsable() && PROXY_ANY.has(job.path) && tries < 3) return gmRun(job, w, tries + 1);
+        GMGN.banUntil = GMGN.directBan;
         GMGN.q.splice(0).forEach(q => q.rej(new Error('GMGN rate-limited our key')));
         throw new Error('GMGN rate-limited our key');
       }

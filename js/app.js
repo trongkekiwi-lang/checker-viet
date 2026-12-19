@@ -120,7 +120,7 @@ function renderHot() {
     const fl = pv && pv !== p.priceUsd ? (+p.priceUsd > +pv ? ' class="fu"' : ' class="fd"') : '';
     const w = WL.has(b.address);
     return `<tr data-ca="${esc(b.address)}"${fl}><td class="rank"><button type="button" class="star${w ? ' on' : ''}" data-star="${esc(b.address)}" aria-label="${w ? 'Unwatch' : 'Watch'} ${esc(b.symbol)}">${w ? '★' : '☆'}</button>${i + 1}</td>
-      <td><div class="tk">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ph2">${initials(b.symbol)}</span>`}<div><b>${esc(b.symbol)}</b><small>${esc(b.name)}</small></div>${p._boost ? `<span class="tag hot" title="DexScreener boost">⚡${esc(p._boost)}</span>` : ''}</div>
+      <td><div class="tk">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ph2">${initials(b.symbol)}</span>`}<div><b>${esc(b.symbol)}</b> ${radarChip(p)}<small>${esc(b.name)}</small></div>${p._boost ? `<span class="tag hot" title="DexScreener boost">⚡${esc(p._boost)}</span>` : ''}</div>
         ${p._flags?.length ? `<div class="flags">${p._flags.map(x => `<span class="fl-${x[0]}">${esc(x[1])}</span>`).join('')}</div>` : ''}</td>
       <td><span class="ch ${esc(p.chainId)}">${esc(CH[p.chainId] || p.chainId)}</span></td>
       <td class="r">${price(p.priceUsd)}</td><td class="r">${pct(p.priceChange?.[tf])}</td><td class="r">${usd(p.volume?.[tf])}</td>
@@ -193,7 +193,7 @@ function renderWL() {
   box.innerHTML = WL.list.map(x => {
     const p = WL.live[x.ca.toLowerCase()], now = +p?.priceUsd, ch = x.p0 && now ? (now / x.p0 - 1) * 100 : NaN;
     return `<div class="wli" data-ca="${esc(x.ca)}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(x.sym)}</span>`}
-      <div><b>${esc(x.sym)}</b> <span class="ch ${esc(x.chain)}">${esc(CH[x.chain] || x.chain)}</span>${x.level ? ` <span class="lv lv-${esc(x.level)}">${esc(x.score ?? '')}</span>` : ''}<small>watched ${age(x.t)} ago · price then ${price(x.p0)}</small></div>
+      <div><b>${esc(x.sym)}</b> ${p ? radarChip(p) : ''} <span class="ch ${esc(x.chain)}">${esc(CH[x.chain] || x.chain)}</span>${x.level ? ` <span class="lv lv-${esc(x.level)}">${esc(x.score ?? '')}</span>` : ''}<small>watched ${age(x.t)} ago · price then ${price(x.p0)}</small></div>
       <div class="r"><b>${price(now)}</b><small>${pct(ch)} since watched</small></div>
       <div class="r hide-s"><b>${usd(p?.marketCap || p?.fdv)}</b><small>24h ${pct(p?.priceChange?.h24)}</small></div>
       <div class="wla"><a class="btn" href="https://gmgn.ai/${GC[x.chain]}/token/${esc(x.ca)}" target="_blank" rel="noopener">Buy</a><button type="button" class="btn" data-unwl="${esc(x.ca)}" aria-label="Unwatch ${esc(x.sym)}">✕</button></div></div>`;
