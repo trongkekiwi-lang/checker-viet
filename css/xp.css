@@ -6,9 +6,9 @@
 --xp:linear-gradient(180deg,#3C8CF5 0%,#0A5BD8 45%,#0347C0 100%);
 --xpg:linear-gradient(180deg,#6FD36A,#2E9B2A);
 --xpbtn:linear-gradient(180deg,#fff,#ECE9D8 85%,#D6D0B8);
---d:'VT323',ui-monospace,monospace;--b:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;--t:Tahoma,Verdana,'Segoe UI',sans-serif}
+--d:'IBM Plex Mono',ui-monospace,monospace;--v:'VT323',ui-monospace,monospace;--b:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;--t:Tahoma,Verdana,'Segoe UI',sans-serif}
 body{background:var(--paper);color:var(--ink);font-size:14px;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 3px)}
-h1,h2{font-family:var(--d);font-weight:400;letter-spacing:.01em}
+h1,h2{font-family:var(--v);font-weight:400;letter-spacing:.01em}
 h2{font-size:clamp(34px,4vw,48px)}
 h3{font:700 14px var(--t)}
 ::selection{background:#111;color:#7CFF6B}
@@ -18,7 +18,7 @@ h3{font:700 14px var(--t)}
 nav{background:var(--xp);border-bottom:2px solid #062a7a;box-shadow:0 2px 0 #111}
 nav .links a,nav .links button{font:13px var(--t);border-radius:3px;text-shadow:1px 1px 0 #0a246a}
 nav .links a:hover,nav .links button:hover{background:rgba(255,255,255,.18)}
-.logo{font:400 28px var(--d);text-shadow:1px 1px 0 #0a246a}
+.logo{font:400 28px var(--v);text-shadow:1px 1px 0 #0a246a}
 .logo b{color:#FFD24A}
 .logo img{filter:grayscale(1) brightness(2.2) contrast(1.2)}
 #planBtn{background:var(--xpg)!important;border:1px solid #1D6B1A!important;font-weight:700!important}
@@ -27,7 +27,7 @@ nav .links a:hover,nav .links button:hover{background:rgba(255,255,255,.18)}
 /* hero = terminal on paper */
 .hero{background:var(--paper);color:var(--ink);border-bottom:2px solid #111}
 .hero::before{opacity:.12}
-.hero h1{font:400 clamp(48px,7vw,96px)/.9 var(--d);letter-spacing:0}
+.hero h1{font:400 clamp(48px,7vw,96px)/.9 var(--v);letter-spacing:0}
 .hero h1::after{content:"_";color:var(--red);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .hero p.lead{opacity:1}
@@ -51,15 +51,17 @@ form.ca button:hover{background:#fff;box-shadow:inset 0 0 0 2px #F8B636}
 .card>h3:first-child{margin:-16px -16px 2px;padding:6px 10px;background:var(--xp);color:#fff;border-radius:5px 5px 0 0;text-shadow:1px 1px 0 #0a246a;font:700 13px var(--t)}
 .card>h3:first-child .dot{width:10px;height:10px;border:1px solid #fff}
 .card>h3:first-child::after{content:"✕";margin-left:auto;width:19px;height:19px;flex:none;display:grid;place-items:center;font-size:11px;border:1px solid #fff;border-radius:3px;background:linear-gradient(180deg,#E9785C,#C2391A)}
-.card>h3:first-child a,.card>h3:first-child .pill{color:#fff}
+.card>h3:first-child *{color:#fff!important;background:none!important;border-color:rgba(255,255,255,.6)}
+.card>h3:first-child small,.card>h3:first-child span:not(.dot){font-weight:400;opacity:.9;text-shadow:none}
+.camph b{font-family:var(--v);font-weight:400}
 
 /* verdict window */
 .vcard{background:var(--card);border:2px solid var(--blue2);border-radius:8px;box-shadow:5px 5px 0 #111;padding-top:44px}
 .vcard::before{inset:0 0 auto 0;width:auto;height:30px;background:var(--xp);border-radius:5px 5px 0 0}
 .vcard::after{content:"◉ verdict.exe";position:absolute;left:12px;top:6px;color:#fff;font:700 13px var(--t);text-shadow:1px 1px 0 #0a246a}
 .vring svg circle:first-child{stroke:#d9d3bf}
-.vring .sc{font:400 54px var(--d)}
-.vlvl{font:400 clamp(44px,5vw,60px)/.9 var(--d);background:none!important;color:var(--lv)!important;border:4px solid var(--lv);border-radius:2px;padding:0 14px;transform:rotate(-4deg);letter-spacing:.02em}
+.vring .sc{font:400 54px var(--v)}
+.vlvl{font:400 clamp(44px,5vw,60px)/.9 var(--v);background:none!important;color:var(--lv)!important;border:4px solid var(--lv);border-radius:2px;padding:0 14px;transform:rotate(-4deg);letter-spacing:.02em}
 .vcard.lvl-yellow{--lv:#B07A00}
 .vtok h2{font-size:clamp(36px,4vw,52px)}
 
@@ -68,11 +70,11 @@ form.ca button:hover{background:#fff;box-shadow:inset 0 0 0 2px #F8B636}
 .qa{background:var(--card);border:2px solid var(--blue2);border-radius:8px 8px 3px 3px;box-shadow:3px 3px 0 #111;display:flex;flex-direction:column}
 .qat{background:var(--xp);color:#fff;font:700 13px var(--t);padding:5px 9px;border-radius:5px 5px 0 0;text-shadow:1px 1px 0 #0a246a}
 .qab{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
-.qab b{font:400 30px/1 var(--d);overflow-wrap:anywhere}
+.qab b{font:400 30px/1 var(--v);overflow-wrap:anywhere}
 .qab span{font-size:12px;color:var(--mute)}
 .qa.lv-b b{color:var(--red)}.qa.lv-w b{color:#B07A00}.qa.lv-g b{color:var(--grn)}
 .health{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px;padding:9px 14px;border:2px dashed #111;background:#fff;font-size:12px}
-.health b{font:400 22px/1 var(--d)}
+.health b{font:400 22px/1 var(--v)}
 .health span{display:inline-flex;align-items:center;gap:6px}
 .health i{width:9px;height:9px;border-radius:50%;background:#aaa;border:1px solid #111}
 .health .h-ok i{background:#3BD13A}.health .h-wait i{background:#F8B636;animation:blink 1s steps(1) infinite}
@@ -109,6 +111,7 @@ footer a{color:#fff}
   .rgrid{border-top:0;padding-top:10px}
   .card{box-shadow:3px 3px 0 #111}
   .vcard{padding-top:40px}
+  .hero .sticker{display:none}
 }
 /* phone: nav links become a bottom XP taskbar */
 @media (max-width:700px){

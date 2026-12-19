@@ -410,26 +410,86 @@ function renderReport(R) {
       <button type="button" class="btn" data-copy="${esc(location.href.split('#')[0] + '#' + ca)}">Copy link</button>
     </div>
     ${campStrip(R)}
-    ${R.done && gmMissing(R) && !R.gaveUp ? `<p class="gmwarn scanbar"><span class="load">Deep scan running · ${scanPct(R)}%</span><i><b style="width:${scanPct(R)}%"></b></i></p>` : ''}
   </div>
-  <nav class="secnav scroll">${[['s-dv', 'Dev wallet'], ['s-sus', 'Dev alts'], ['s-hw', 'Every holder'], ['s-bh', 'Behavior'], ['s-hd', 'Bubble map'], ['s-ct', 'Contract'], ['s-mk', 'Trading'], ['s-kl', 'KOLs'], ['s-sc', 'Social']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
-  <div class="rgrid">
-    ${cardDev(R, V)}
-    ${cardSuspects(R)}
-    ${cardWallets(R)}
-    ${cardBehavior(R)}
-    ${cardHolders(R)}
-    ${cardOps(R)}
-    ${cardContract(R, V)}
-    ${cardMarket(R, priceNow)}
-    ${cardKol(R, V)}
-    ${cardSocial(R, V, m)}
+  ${quickAnswers(R)}
+  ${dataHealth(R)}
+  ${repTabs(R)}
+  <div class="rgrid" data-tab="${esc(R.tab || 'hold')}">
+    ${tp('hold', cardWallets(R))}
+    ${tp('hold', cardHolders(R))}
+    ${tp('hold', cardOps(R))}
+    ${tp('dev', cardDev(R, V))}
+    ${tp('dev', cardSuspects(R))}
+    ${tp('trade', cardBehavior(R))}
+    ${tp('trade', cardMarket(R, priceNow))}
+    ${tp('kol', cardKol(R, V))}
+    ${tp('safe', cardContract(R, V))}
+    ${tp('soc', cardSocial(R, V, m))}
   </div>`;
   $('#wlBtn').onclick = () => { WL.toggle(R); renderReport(R); };
   $('#shareBtn').onclick = () => openShare(R);
   if (!R._shown) { R._shown = true; $$('#repIn .vcard,#repIn .card').forEach((el, i) => { el.classList.add('in-up'); el.style.animationDelay = Math.min(i * .06, .4) + 's'; }); }
-  if ($('#bub')) drawBub(R);
+  const tb = $('#rtabs'); if (tb) tb.onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; R.tab = b.dataset.tab; renderReport(R); };
+  if ($('#bub') && $('#bub').offsetParent) drawBub(R);
   const hf = $('#hwf'); if (hf) hf.onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; R.hwf = b.dataset.c; renderReport(R); };
+}
+/* report tabs + the 4 quick answers + data health strip */
+const TABS = [['hold', 'Holders'], ['dev', 'Dev'], ['trade', 'Trading'], ['kol', 'KOLs'], ['safe', 'Safety'], ['soc', 'Social'], ['all', 'Show all']];
+const tp = (t, html) => html ? `<div class="tp" data-t="${t}">${html}</div>` : '';
+function repTabs(R) {
+  const cur = R.tab || 'hold';
+  return `<div class="rtabs" id="rtabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+}
+function qa(title, head, sub, lv) {
+  return `<div class="qa lv-${lv}"><div class="qat">${title}</div><div class="qab"><b>${head}</b><span>${sub}</span></div></div>`;
+}
+function quickAnswers(R) {
+  const cf = contractFacts(R), fx = R.fx, wait = '<span class="load"></span>';
+  const onoff = v => v === undefined ? '?' : v ? 'revoked' : 'ON';
+  // 1. rugged yet?
+  let r;
+  if (R.rc?.rugged) r = qa('Rugged yet?', 'RUGGED', 'Flagged as rugged onchain', 'b');
+  else if (cf.mint === undefined && cf.freeze === undefined && !cf.lp) r = qa('Rugged yet?', wait, 'Reading the contract', 'n');
+  else {
+    const bad = cf.mint === false || cf.freeze === false, lpTxt = cf.lp === 'burn' ? 'LP burned' : cf.lp === 'lock' ? 'LP locked' : cf.lp === 'none' ? 'LP not locked' : 'LP ?';
+    r = qa('Rugged yet?', bad ? 'RISKY' : 'NOT YET', `Mint ${onoff(cf.mint)} · Freeze ${onoff(cf.freeze)} · ${lpTxt}`, bad || cf.lp === 'none' ? 'w' : 'g');
+  }
+  // 2. who holds it?
+  let h;
+  if (!fx) h = qa('Who holds it?', wait, 'Linking holder wallets', 'n');
+  else {
+    const real = fx.sum?.real || 0;
+    h = qa('Who holds it?', `DEV CAMP ${fx.camp < 0.05 ? '0%' : pp(fx.camp)}`, `Real holders ${pp(real)} of supply`, fx.camp >= 30 ? 'b' : fx.camp >= 15 ? 'w' : 'g');
+  }
+  // 3. KOLs in?
+  let k;
+  const L = R.kolH;
+  if (L === undefined || L === null) k = qa('KOLs in?', wait, 'Checking KOL wallets', 'n');
+  else if (!L.length) k = qa('KOLs in?', 'NONE YET', 'No known KOL wallet traded it', 'n');
+  else {
+    const hold = L.filter(x => +x.balance > 0).length, top = L.slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0))[0];
+    const nm = top.twitter_username ? '@' + top.twitter_username : (top.name || 'a KOL');
+    k = qa('KOLs in?', `${hold} IN · ${L.length - hold} OUT`, `Biggest bag: ${esc(nm)}`, hold ? 'g' : 'w');
+  }
+  // 4. narrative?
+  let n;
+  const x = R.xn, info = R.P?.info || {}, lk = R.gi?.link || {};
+  const soc = [...new Set([...(info.socials || []).map(s => s.type === 'twitter' ? 'X' : s.type === 'telegram' ? 'TG' : s.type), (info.websites || []).length ? 'Web' : '', lk.twitter_username ? 'X' : '', lk.telegram ? 'TG' : '', lk.website ? 'Web' : ''].filter(Boolean))];
+  if (x?.ok && (x.narrative?.length || x.summary)) n = qa('Narrative?', esc((x.narrative?.[0] || 'TALKED ABOUT').toUpperCase()), esc((x.summary || '').slice(0, 90)) + ((x.summary || '').length > 90 ? '…' : ''), 'n');
+  else n = qa('Narrative?', soc.length ? esc(soc.join(' · ')) : 'NO SOCIALS', soc.length ? 'Socials linked, see the Social tab' : 'No X, Telegram or website linked', soc.length ? 'n' : 'w');
+  return `<div class="qgrid">${r}${h}${k}${n}</div>`;
+}
+function dataHealth(R) {
+  const st = (ok, wait) => ok ? 'ok' : wait ? 'wait' : 'na';
+  const items = [
+    ['Holders', st(R.hRaw?.length && !R.hFallback, R.hRaw === undefined || R.hFallback && !R.gaveUp)],
+    ['Contract', st(R.sec || R.rc || R.gp, R.sec === undefined && R.rc === undefined)],
+    ['KOL flow', st(R.kolH != null, !R.gaveUp)],
+    ['Dev history', st(R.dev != null || !R.gi?.dev?.creator_address && R.gi, !R.gaveUp)],
+    ['Wallet links', st(R.fx, !R.gaveUp)],
+  ];
+  const pc = scanPct(R);
+  return `<div class="health"><b>Data health</b>${items.map(([t, s]) => `<span class="h-${s}"><i></i>${t}</span>`).join('')}<em>${R.done && !gmMissing(R) || R.gaveUp ? 'scan done' : `<span class="load">deep scan ${pc}%</span>`}</em></div>`;
 }
 const dash = v => v === undefined ? '<span class="load"></span>' : '<span class="mute">Unknown</span>';
 const val = (v, unit = '') => v === undefined || v === null || v === '' ? '<span class="mute">Unknown</span>' : num(+v, 0) + unit;
