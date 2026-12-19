@@ -65,7 +65,7 @@ function logoErr(el) {
   queueLogos();
 }
 /* Find real logos for every badge on the page: DexScreener first, then GeckoTerminal, batched by chain */
-const GT_NET = { solana: 'solana', bsc: 'bsc', base: 'base', ethereum: 'eth', eth: 'eth', arbitrum: 'arbitrum', polygon: 'polygon_pos' };
+const LG_NET = { solana: 'solana', bsc: 'bsc', base: 'base', ethereum: 'eth', eth: 'eth', arbitrum: 'arbitrum', polygon: 'polygon_pos' };
 let logoT = 0;
 const logoTried = new Set();
 function queueLogos() { clearTimeout(logoT); logoT = setTimeout(resolveLogos, 250); }
@@ -87,8 +87,8 @@ async function resolveLogos() {
         if (r.ok) for (const p of await r.json()) { const u = p.info?.imageUrl, a = p.baseToken?.address; if (u && a) { const k = part.find(x => x.toLowerCase() === a.toLowerCase()); if (k) LOGO[k] = u; } }
       } catch (e) {}
       const left = part.filter(a => !LOGO[a]);
-      if (left.length && GT_NET[ch]) try {
-        const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${GT_NET[ch]}/tokens/multi/${left.join(',')}`);
+      if (left.length && LG_NET[ch]) try {
+        const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${LG_NET[ch]}/tokens/multi/${left.join(',')}`);
         if (r.ok) for (const x of (await r.json()).data || []) { const u = x.attributes?.image_url, a = x.attributes?.address; if (u && a && !/missing/i.test(u)) { const k = left.find(y => y.toLowerCase() === a.toLowerCase()); if (k) LOGO[k] = u; } }
       } catch (e) {}
     }
