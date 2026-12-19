@@ -1,6 +1,15 @@
 /* Degen Eye api — every network call lives here */
 const CH = { solana: 'Solana', bsc: 'BSC', robinhood: 'Robinhood' };
 const GC = { solana: 'sol', bsc: 'bsc', robinhood: 'robinhood' };          // GMGN chain names
+// block explorers per chain (wallet and token links point here, not GMGN)
+const EXP = {
+  solana: { addr: 'https://solscan.io/account/', token: 'https://solscan.io/token/', name: 'Solscan' },
+  bsc: { addr: 'https://bscscan.com/address/', token: 'https://bscscan.com/token/', name: 'BscScan' },
+  robinhood: { addr: 'https://explorer.chain.robinhood.com/address/', token: 'https://explorer.chain.robinhood.com/token/', name: 'Robinhood Explorer' },
+};
+const expAddr = (chain, a) => (EXP[chain] || EXP.solana).addr + a;
+const expToken = (chain, a) => (EXP[chain] || EXP.solana).token + a;
+const expName = chain => (EXP[chain] || EXP.solana).name;
 const GT_NET = { solana: 'solana', bsc: 'bsc', robinhood: 'robinhood' };
 const GP_CHAIN = { bsc: '56' };                                               // GoPlus EVM
 const DS = 'https://api.dexscreener.com';

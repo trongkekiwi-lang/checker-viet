@@ -355,7 +355,7 @@ function renderReport(R) {
           <div><small>Liquidity</small><b>${usd(liq)}</b></div>
           <div><small>Holder</small><b>${contractFacts(R).holders ? Math.round(contractFacts(R).holders).toLocaleString('en') : '<span class="mute">–</span>'}</b></div>
           <div><small>1h · 24h</small><b>${pct(chg('h1'))} ${pct(chg('h24'))}</b></div>
-          ${ath ? `<div><small>From ATH</small><b>${pct((priceNow / ath - 1) * 100)}</b></div>` : ''}
+          ${ath ? `<div><small>From ATH</small><b>${pct((priceNow / ath - 1) * 100)}</b></div>` : `<div><small>Vol 24h</small><b>${usd(P.volume?.h24)}</b></div>`}
         </div>
       </div>
     </div>
@@ -376,13 +376,12 @@ function renderReport(R) {
     ${campStrip(R)}
     ${R.done && gmMissing(R) ? `<p class="gmwarn">${R.retrying ? '<span class="load">Refetching from GMGN</span>' : `GMGN is rate-limiting us, so a few parts are missing. ${R.retryAt ? `Auto retry in <b class="cd" data-at="${R.retryAt}">${Math.max(1, Math.ceil((R.retryAt - Date.now()) / 1000))}</b>s, no need to click anything.` : ''}`}</p>` : ''}
   </div>
-  <nav class="secnav scroll">${[['s-dv', 'Dev wallet'], ['s-sus', 'Dev alts'], ['s-hw', 'Every holder'], ['s-bh', 'Behavior'], ['s-ex', 'Exit calc'], ['s-ln', 'Launch'], ['s-hd', 'Bubble map'], ['s-ct', 'Contract'], ['s-mk', 'Trading'], ['s-kl', 'KOLs'], ['s-sc', 'Community']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+  <nav class="secnav scroll">${[['s-dv', 'Dev wallet'], ['s-sus', 'Dev alts'], ['s-hw', 'Every holder'], ['s-bh', 'Behavior'], ['s-ln', 'Launch'], ['s-hd', 'Bubble map'], ['s-ct', 'Contract'], ['s-mk', 'Trading'], ['s-kl', 'KOLs'], ['s-sc', 'Community']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
   <div class="rgrid">
     ${cardDev(R, V)}
     ${cardSuspects(R)}
     ${cardWallets(R)}
     ${cardBehavior(R)}
-    ${cardExit(R)}
     ${cardLaunch(R)}
     ${cardHolders(R)}
     ${cardOps(R)}
@@ -395,12 +394,6 @@ function renderReport(R) {
   $('#shareBtn').onclick = () => openShare(R);
   if (!R._shown) { R._shown = true; $$('#repIn .vcard,#repIn .card').forEach((el, i) => { el.classList.add('in-up'); el.style.animationDelay = Math.min(i * .06, .4) + 's'; }); }
   if ($('#bub')) drawBub(R);
-  const ea = $('#exAmt'), M = poolModel(R);
-  if (ea && M) {
-    const upd = v => { R.exAmt = v; $('#exOut').innerHTML = exOut(M, v); $$('#exPre button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); };
-    ea.oninput = () => { const v = +ea.value; if (v > 0) upd(v); };
-    $('#exPre').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { ea.value = b.dataset.v; upd(+b.dataset.v); } };
-  }
   const hf = $('#hwf'); if (hf) hf.onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; R.hwf = b.dataset.c; renderReport(R); };
 }
 const dash = v => v === undefined ? '<span class="load"></span>' : '<span class="mute">Unknown</span>';
@@ -447,7 +440,7 @@ function cardHolders(R) {
   const st = R.gi?.stat || {}, ws = R.gi?.wallet_tags_stat || {};
   return `<div class="card wide2" id="s-hd"><h3><span class="dot" style="background:var(--pink)"></span>Bubble map holder</h3>
     ${R.gi ? `<div class="tags"><span class="tag">${num(ws.smart_wallets || 0, 0)} smart money</span><span class="tag hot">${num(ws.renowned_wallets || 0, 0)} KOL</span><span class="tag">${num(ws.sniper_wallets || 0, 0)} sniper</span><span class="tag">${num(ws.bundler_wallets || 0, 0)} bundler</span><span class="tag">${num(ws.rat_trader_wallets || 0, 0)} insider</span><span class="tag">${num(ws.fresh_wallets || 0, 0)} fresh wallets</span><span class="tag">Top 10 hold ${pc(+st.top_10_holder_rate)}</span></div>` : ''}
-    ${has ? `<div class="bubwrap"><svg id="bub" role="img" aria-label="Bubble map top holder"></svg><div class="hl" id="hl"></div></div>
+    ${has ? `<div class="bubbar"><button type="button" class="tag" id="bubInfra" hidden></button><span class="mute small">Pools, LP and CEX wallets are hidden so you can actually read the real holders. Bubble size is relative to the biggest real wallet.</span></div><div class="bubwrap"><svg id="bub" role="img" aria-label="Bubble map top holder"></svg><div class="hl" id="hl"></div></div>
       <div class="legend">${Object.values(KIND).map(k => `<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('')}</div>
       <p class="note">Each dashed ring is a wallet cluster run by the same player (shared funding, token transfers, or same-second buys). Tap a bubble to copy the wallet.</p>`
       : R.hRaw === undefined ? '<p class="load">Pulling the top 100 holders</p>' : '<div class="empty">Couldn’t get holders for this token yet.</div>'}
@@ -477,7 +470,7 @@ function cardOps(R) {
 const dur = s => s == null || !isFinite(s) ? '–' : s < 90 ? Math.max(0, Math.round(s)) + 's' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + ' days';
 const pp = v => v == null || !isFinite(v) ? '–' : (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%';
 const clsChip = c => { const k = SoiFx.CLS[c] || SoiFx.CLS.real; return `<span class="cls" style="--c:${k[1]}">${k[0]}</span>`; };
-const wLink = (R, a) => `<a href="https://gmgn.ai/${GC[R.chain]}/address/${esc(a)}" target="_blank" rel="noopener">${esc(short(a))}</a>`;
+const wLink = (R, a) => `<a href="${expAddr(R.chain, esc(a))}" title="Open on ${expName(R.chain)}" target="_blank" rel="noopener">${esc(short(a))}</a>`;
 const exName = a => (window.SOI_EXCHANGES || {})[a];
 
 function campStrip(R) {
@@ -501,7 +494,7 @@ function cardDev(R, V) {
   if (!R.gi) {
     const rc = R.rc, sup = +rc?.token?.supply || 0, held = rc && sup ? +rc.creatorBalance / sup : NaN;
     return `<div class="card wide2" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Dev wallet</h3>
-      ${rc?.creator ? `<div class="addr"><button type="button" data-copy="${esc(rc.creator)}">${esc(short(rc.creator))}</button><a class="pill" href="https://gmgn.ai/sol/address/${esc(rc.creator)}" target="_blank" rel="noopener">View wallet</a></div>
+      ${rc?.creator ? `<div class="addr"><button type="button" data-copy="${esc(rc.creator)}">${esc(short(rc.creator))}</button><a class="pill" href="${expAddr('solana', esc(rc.creator))}" target="_blank" rel="noopener">View wallet</a></div>
       <div class="facts"><div><small>Dev still holds (RugCheck)</small><b>${isFinite(held) ? pc(held, 2) : '<span class="mute">Unknown</span>'}</b></div><div><small>Platform</small><b>${esc(rc.launchpad?.name || rc.deployPlatform || 'Unknown')}</b></div></div>` : ''}
       ${gmWait(R, 'dev wallet history')}</div>`;
   }
@@ -533,7 +526,7 @@ function cardDev(R, V) {
   const rows = (h?.rows || []).map(t => `<tr data-ca="${esc(t.ca)}"><td><b>${esc(t.sym)}</b><br><small class="mute">${age(t.ts * 1000)} ago</small></td><td class="r">${usd(t.ath)}</td><td class="r">${usd(t.mc)}</td><td>${t.drained ? '<span class="cls" style="--c:var(--red)">LP pulled</span>' : t.dead ? '<span class="cls" style="--c:var(--red)">Dead</span>' : t.open ? '<span class="cls" style="--c:var(--grn)">Migrated</span>' : '<span class="cls" style="--c:var(--mute)">Curve</span>'}</td><td class="r">${t.bundler != null ? pc(t.bundler) : '–'}</td><td class="r">${t.sellAfter != null ? dur(t.sellAfter) : '<span class="mute">not seen</span>'}</td></tr>`).join('');
   const table = rows ? `<div class="tscroll"><table class="dtb"><thead><tr><th>Past token</th><th class="r">ATH</th><th class="r">Now</th><th>Outcome</th><th class="r">Bundle</th><th class="r">Dev sold after</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
   return `<div class="card wide2" id="s-dv"><h3><span class="dot" style="background:var(--yel)"></span>Dev wallet</h3>
-    ${dv.creator_address ? `<div class="addr"><button type="button" data-copy="${esc(dv.creator_address)}">${esc(short(dv.creator_address))}</button><a class="pill" href="https://gmgn.ai/${GC[R.chain]}/address/${esc(dv.creator_address)}" target="_blank" rel="noopener">View wallet</a></div>` : ''}
+    ${dv.creator_address ? `<div class="addr"><button type="button" data-copy="${esc(dv.creator_address)}">${esc(short(dv.creator_address))}</button><a class="pill" href="${expAddr(R.chain, esc(dv.creator_address))}" target="_blank" rel="noopener">View wallet</a></div>` : ''}
     <div class="facts f4">
       <div><small>Tokens launched</small><b>${isFinite(created) ? created : dash(R.dev)}</b></div>
       <div><small>Migrated</small><b>${isFinite(opened) ? opened : dash(R.dev)}${isFinite(opened) && created ? ` <span class="mute">(${pc(opened / created)})</span>` : ''}</b></div>
@@ -740,50 +733,6 @@ function cardLaunch(R) {
   </div>`;
 }
 
-/* ---------- exit calculator ---------- */
-function poolModel(R) {
-  const gi = R.gi || {};
-  const p = +R.P?.priceUsd || +gi.price?.price || 0;
-  const L = (R.pairs || []).filter(x => (x.liquidity?.usd || 0) > 500).reduce((s, x) => s + x.liquidity.usd, 0) || +gi.liquidity || 0;
-  if (!p || !L) return null;
-  const X = L / 2 / p, Y = L / 2;
-  const sell = q => { const out = Y * q / (X + q); return { out, slip: q * p ? 1 - out / (q * p) : 0, after: p * (X / (X + q)) ** 2 }; };
-  return { p, L, X, Y, sell, supply: +gi.total_supply || +gi.circulating_supply || +R.gp?.total_supply || 0 };
-}
-function cardExit(R) {
-  const M = poolModel(R), fx = R.fx;
-  const head = `<h3><span class="dot" style="background:var(--pink)"></span>Exit calculator</h3>`;
-  if (!M) return `<div class="card" id="s-ex">${head}<p class="mute small">No price or liquidity to crunch yet.</p></div>`;
-  const amt = R.exAmt || 1000;
-  // at what mcap insiders break even
-  const rows = [];
-  if (fx && M.supply) {
-    for (const k of ['dev', 'devside', 'bundle', 'sniper', 'fresh']) {
-      const ws = fx.W.filter(o => o.cls === k && o.bal > 0);
-      if (!ws.length) continue;
-      const bal = ws.reduce((s, o) => s + o.bal, 0), withCost = ws.filter(o => o.avgCost > 0), cb = withCost.reduce((s, o) => s + o.bal, 0);
-      const avg = cb ? withCost.reduce((s, o) => s + o.bal * o.avgCost, 0) / cb : 0;
-      const x = M.sell(bal);
-      rows.push({ k, n: ws.length, pct: ws.reduce((s, o) => s + o.pct, 0), avg, be: avg ? avg * M.supply : null, mult: avg ? M.p / avg : null, out: x.out, drop: 1 - x.after / M.p, zero: !avg });
-    }
-  }
-  const row = r => `<tr><td>${clsChip(r.k)} <small class="mute">${r.n} wallets · ${pp(r.pct)}</small></td><td class="r">${r.be ? usd(r.be) : r.zero ? '<span class="mute">got it free</span>' : '–'}</td><td class="r">${r.mult ? `<b class="${r.mult >= 1 ? 'up' : 'dn'}">x${r.mult >= 100 ? r.mult.toFixed(0) : r.mult.toFixed(1)}</b>` : '–'}</td><td class="r">${usd(r.out)}</td><td class="r"><b class="dn">-${(r.drop * 100).toFixed(0)}%</b></td></tr>`;
-  const camp = rows.filter(r => ['dev', 'devside', 'bundle'].includes(r.k));
-  const tb = rows.length ? `<div class="tscroll"><table class="dtb"><thead><tr><th>Wallet group</th><th class="r">Break-even mcap</th><th class="r">Up</th><th class="r">Full dump nets</th><th class="r">Price drop</th></tr></thead><tbody>${PLAN.isPro() ? rows.map(row).join('') : camp.slice(0, 1).map(row).join('') + (rows.length > 1 ? `<tr class="lockrow">${'<td>…</td>'.repeat(5)}</tr>`.repeat(Math.min(3, rows.length - 1)) : '')}</tbody></table></div>${!PLAN.isPro() && rows.length > 1 ? `<p class="small"><span class="pro">PRO</span> See break-even and dump impact for bundles, snipers and fresh wallets. <a href="#" data-upgrade>Unlock Premium</a></p>` : ''}` : '';
-  return `<div class="card wide2" id="s-ex">${head}
-    <label class="small">How much do you want to sell (USD)
-      <div class="exin"><input class="in" id="exAmt" type="number" min="1" step="50" value="${amt}"><span class="seg sm" id="exPre">${[100, 500, 1000, 5000, 20000].map(v => `<button type="button" data-v="${v}" aria-pressed="${v === amt}">${v >= 1000 ? v / 1000 + 'K' : v}</button>`).join('')}</span></div></label>
-    <div id="exOut">${exOut(M, amt)}</div>
-    <p class="note">Modeled as an x·y=k pool with ${usd(M.L)} total liquidity across all pools. Real fills can differ through aggregators or concentrated pools.</p>
-    ${tb ? `<h4 class="xh" style="margin-top:6px">Where insiders break even</h4>${tb}<p class="note">Cost basis per wallet from GMGN. "Full dump nets" and "price drop" assume the whole group market-sells into the current pool at once.</p>` : ''}
-  </div>`;
-}
-function exOut(M, amt) {
-  const q = amt / M.p, x = M.sell(q);
-  const lvl = x.slip >= 0.15 ? 'dn' : x.slip >= 0.05 ? '' : 'up';
-  return `<div class="facts"><div><small>You get</small><b>${usd(x.out)}</b></div><div><small>Slippage</small><b class="${lvl}">${(x.slip * 100).toFixed(x.slip < 0.1 ? 2 : 1)}%</b></div><div><small>Price after</small><b>-${((1 - x.after / M.p) * 100).toFixed(x.after / M.p > 0.9 ? 2 : 1)}%</b></div><div><small>Max size under 5% slippage</small><b>${usd(M.Y * 0.05 / 0.95)}</b></div></div>`;
-}
-
 /* ---------- bubble map ---------- */
 function classify(h) {
   if (S.kols.some(k => same(k.addr, h.addr)) || h.kol) return 'kol';
@@ -799,11 +748,13 @@ function drawBub(R) {
   svg.style.height = H + 'px';
   const an = R.an, pct = h => +h.pct || 0;
   const ops = an ? an.ops : R.hs.filter(h => !h.infra).slice(0, 40).map(h => ({ wallets: [h], share: 0 }));
-  const infra = R.hs.filter(h => h.infra).slice(0, 3).map(h => ({ wallets: [{ ...h, label: h.exchange || 'pool' }], single: true }));
+  const infraAll = R.hs.filter(h => h.infra);
+  const infra = R.bubInfra ? infraAll.slice(0, 3).map(h => ({ wallets: [{ ...h, label: h.exchange || 'pool' }], single: true, infra: true })) : [];
   let gi = 0;
   const groups = [...ops.map(o => ({ o, wallets: o.wallets.map(w => ({ ...w })), single: o.wallets.length === 1, col: o.wallets.length > 1 ? OPC[(gi++) % OPC.length] : null })), ...infra];
-  const all = groups.flatMap(g => g.wallets), max = Math.max(...all.map(pct), .01), sc = Math.min(W, H) * .15;
-  const rad = h => Math.max(5, Math.sqrt(pct(h) / max) * sc);
+  const real = groups.filter(g => !g.infra).flatMap(g => g.wallets), max = Math.max(...real.map(pct), .01), sc = Math.min(W, H) * .13;
+  // infra bubbles are capped so one 90% pool can't swallow the map
+  const rad = h => h.infra ? Math.min(sc * 1.15, Math.max(14, Math.sqrt(pct(h) / max) * sc)) : Math.max(7, Math.sqrt(pct(h) / max) * sc);
   groups.forEach(g => {
     const B = [];
     g.wallets.sort((a, b) => pct(b) - pct(a)).forEach(h => { const r = rad(h); let x = 0, y = 0; if (B.length) { for (let t = 1; t < 3000; t++) { const a = t * .5, d = t * .35; x = Math.cos(a) * d; y = Math.sin(a) * d; if (B.every(b => Math.hypot(b.x - x, b.y - y) >= b.r + r + 1.5)) break; } } B.push({ h, x, y, r }); });
@@ -823,9 +774,11 @@ function drawBub(R) {
       return `<g data-i="${i}" class="b" style="${R._bub ? 'animation:none' : `animation-delay:${Math.min(i * .025, 1).toFixed(2)}s`}"><circle cx="${x}" cy="${y}" r="${b.r}" fill="${c}" stroke="#0a0c1b" stroke-width="1.5"><title>${esc(b.h.addr)} · ${pct(b.h).toFixed(2)}%${b.h.label ? ' · ' + esc(b.h.label) : ''}</title></circle>${t}</g>`;
     }).join('') + '</g>';
   }).join('');
+  if (!R.bubInfra) infraAll.slice(0, 3).forEach(h => rows.push({ i: -1, h: { ...h, label: h.exchange || 'Pool / LP' }, c: KIND[classify(h)][0], grp: '', off: true }));
   rows.sort((a, b) => pct(b.h) - pct(a.h));
-  const mx = Math.max(...rows.map(r => pct(r.h)), .01);
-  hl.innerHTML = rows.map((r, n) => `<div data-i="${r.i}"><span class="mute">${n + 1}</span><span title="${esc(r.h.addr)}">${esc(r.h.label || short(r.h.addr))}${r.grp ? ` <b style="color:${r.c}">${r.grp}</b>` : ''}<em style="width:${Math.max(2, pct(r.h) / mx * 100)}%;background:${r.c}"></em></span><b style="text-align:right">${pct(r.h).toFixed(2)}%</b></div>`).join('');
+  const ib = $('#bubInfra'); if (ib) { const s = infraAll.reduce((t, h) => t + pct(h), 0); ib.hidden = !infraAll.length; ib.setAttribute('aria-pressed', !!R.bubInfra); ib.textContent = `${R.bubInfra ? 'Hide' : 'Show'} pools / LP / CEX (${s.toFixed(1)}%)`; ib.onclick = () => { R.bubInfra = !R.bubInfra; R._bub = true; drawBub(R); }; }
+  const mx = Math.max(...rows.filter(r => !r.off).map(r => pct(r.h)), .01);
+  hl.innerHTML = rows.map((r, n) => `<div data-i="${r.i}"${r.off ? ' class="off" title="Pool / LP / CEX, hidden from the map"' : ''}><span class="mute">${n + 1}</span><span title="${esc(r.h.addr)}">${esc(r.h.label || short(r.h.addr))}${r.grp ? ` <b style="color:${r.c}">${r.grp}</b>` : ''}<em style="width:${Math.min(100, Math.max(2, pct(r.h) / mx * 100))}%;background:${r.c}"></em></span><b style="text-align:right">${pct(r.h).toFixed(2)}%</b></div>`).join('');
   const on = i => { hl.querySelectorAll('div').forEach(d => d.classList.toggle('on', d.dataset.i == i)); svg.querySelectorAll('g.b').forEach(g => g.style.opacity = i == null || g.dataset.i == i ? 1 : .3); };
   const onOp = r => { svg.querySelectorAll('g.grp').forEach(g => g.style.opacity = r == null || g.dataset.op == r ? 1 : .15); $$('.op').forEach(b => b.classList.toggle('on', b.dataset.op == r)); };
   svg.onmouseover = e => { const g = e.target.closest('g.b'); on(g ? g.dataset.i : null); }; svg.onmouseleave = () => on(null);

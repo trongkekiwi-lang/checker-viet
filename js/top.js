@@ -55,7 +55,7 @@ function renderTop(cands, msg) {
   $('#topBody').innerHTML = rows.slice(0, pro ? 30 : FREE_TOP + 4).map((r, i) => {
     const last = recent[r.addr], mine = S.kols.some(x => same(x.addr, r.addr));
     return `<tr${!pro && i >= FREE_TOP ? ' class="lockrow" aria-hidden="true"' : ''}><td class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
-      <td><div class="tk">${r.av ? `<img src="${esc(r.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(r.name)}</span>`}<div><b><a href="https://gmgn.ai/sol/address/${esc(r.addr)}" target="_blank" rel="noopener">${esc(r.name)}</a></b><small>${esc(short(r.addr))}${r.src === 'verified' ? ' · <span class="vf" title="Wallet with a public source">✓ sourced</span>' : ''}</small></div></div></td>
+      <td><div class="tk">${r.av ? `<img src="${esc(r.av)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ph2">${initials(r.name)}</span>`}<div><b><a href="${expAddr('solana', esc(r.addr))}" target="_blank" rel="noopener">${esc(r.name)}</a></b><small>${esc(short(r.addr))}${r.src === 'verified' ? ' · <span class="vf" title="Wallet with a public source">✓ sourced</span>' : ''}</small></div></div></td>
       <td class="r"><b class="scb" style="--c:${sc(r.sc)}">${r.sc}</b></td>
       <td class="r"><b class="${r.pnl >= 0 ? 'up' : 'dn'}">${r.pnl >= 0 ? '+' : ''}${usd(r.pnl)}</b></td>
       <td class="r"><span class="wr"><i style="width:${(r.win * 100).toFixed(0)}%"></i></span> ${(r.win * 100).toFixed(0)}%</td>

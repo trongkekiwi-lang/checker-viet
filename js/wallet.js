@@ -124,7 +124,7 @@ function analyzeWallet(W) {
 function renderWallet(W) {
   const s = W.s30, s7 = W.s7, ps = s?.pnl_stat || {}, c = s?.common || {}, pro = PLAN.isPro();
   const head = `<div class="vcard wcard"><div class="vtok"><span class="ph">${c.avatar ? '' : '👛'}</span><div><h2>${c.twitter_username ? '@' + esc(c.twitter_username) : 'Wallet ' + esc(short(W.addr))}<small>${esc(W.kind || '')}</small></h2>
-    <div class="addr"><span class="ch solana">Solana</span><button type="button" data-copy="${esc(W.addr)}">${esc(short(W.addr))}</button><a class="pill" href="https://gmgn.ai/sol/address/${esc(W.addr)}" target="_blank" rel="noopener">GMGN</a><a class="pill" href="https://solscan.io/account/${esc(W.addr)}" target="_blank" rel="noopener">Solscan</a></div></div></div>`;
+    <div class="addr"><span class="ch solana">Solana</span><button type="button" data-copy="${esc(W.addr)}">${esc(short(W.addr))}</button><a class="pill" href="${expAddr('solana', esc(W.addr))}" target="_blank" rel="noopener">GMGN</a><a class="pill" href="https://solscan.io/account/${esc(W.addr)}" target="_blank" rel="noopener">Solscan</a></div></div></div>`;
   if (W.s30 === undefined) { $('#repIn').innerHTML = head + '<p class="load">Reading the wallet from GMGN</p></div>'; return; }
   if (!s) { $('#repIn').innerHTML = head + `<div class="empty">Couldn’t read this wallet yet${W.s30Err ? ': ' + esc(W.s30Err) : ''}. ${gmBanned() ? 'GMGN is rate-limiting us, retry in a minute.' : ''}</div></div>`; return; }
   const r30 = +s.realized_profit || 0, r7 = s7 ? +s7.realized_profit || 0 : null, wr = ps.winrate != null ? +ps.winrate : null;

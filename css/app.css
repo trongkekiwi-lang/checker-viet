@@ -250,7 +250,8 @@ tr.fu td{animation:fu 1.4s}tr.fd td{animation:fd 1.4s}
 .vtok>.ph{display:grid;place-items:center;background:var(--pink);font:900 26px var(--d);color:#fff}
 .vtok h2{font-size:clamp(26px,3.6vw,40px);word-break:break-word}
 .vtok h2 small{font:600 16px var(--b);color:var(--mute);margin-left:10px}
-.vstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:16px}
+.vtok>div{flex:1;min-width:0}
+.vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .vstats div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
 .vstats small{display:block;color:var(--mute);font-size:12px}
 .vstats b{font-size:17px;font-weight:800;white-space:nowrap}
@@ -441,7 +442,7 @@ dialog.upd{max-width:820px}
 .curve{position:relative;height:26px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .curve i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--blue),var(--pink))}
 .curve span{position:relative;display:block;text-align:center;font:700 13px/26px var(--b)}
-.exin{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}.exin .in{max-width:140px}
+
 .wst{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
 @media (max-width:700px){.wst{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wcard .vtok .ph{font-size:30px}
@@ -529,3 +530,5 @@ form.ca input{padding:14px;font-size:16px}
 #board:not(.all) tbody tr:nth-child(n+16){display:none}
 .more-m{display:block;width:100%;margin-top:14px;min-height:46px;font-weight:700}
 }
+.bubbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}.bubbar .tag{cursor:pointer}.bubbar .tag[aria-pressed=true]{background:var(--pink);color:#0a0c1b}
+.hl>div.off{opacity:.5;cursor:default}
