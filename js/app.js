@@ -318,7 +318,7 @@ $('#alForm').addEventListener('submit', e => { if (e.submitter?.value !== 'ok') 
 
 /* ===================== boot ===================== */
 renderRecent(); renderKols(); renderHot(); renderWL();
-loadMetas(); loadHot(); loadFeed().then(() => setTimeout(() => loadTop(), 3000)); setTimeout(() => loadSmart(), 1500); refreshWL();
+loadMetas(); loadHot(); loadFeed().finally(() => setTimeout(() => loadTop(), 3000)); setTimeout(() => loadSmart(), 1500); refreshWL();
 setInterval(() => { if (!document.hidden) loadHot(); }, 30000);
 // hidden tab: only poll the KOL feed if alerts are on, and less often to save GMGN calls
 const alertsOn = () => !!(AL.cfg.notify || (AL.cfg.tgToken && AL.cfg.tgChat));

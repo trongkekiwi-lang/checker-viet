@@ -127,3 +127,6 @@ function runSmartAlerts(all) {
   all.filter(x => x.side === 'buy' && Date.now() / 1000 - x.timestamp < 900).forEach(x => { (g[x.base_address] = g[x.base_address] || { sym: x.base_token?.symbol, set: new Set() }).set.add(x.maker); });
   for (const [ca, v] of Object.entries(g)) if (v.set.size >= 3) fire('sm:' + ca + ':' + Math.floor(Date.now() / 9e5), `${v.set.size} smart money wallets loading ${v.sym}`, 'in the last 15 min', ca);
 }
+
+/* the shared board file needs no GMGN, so show it right away instead of waiting for the KOL feed */
+loadTopServer();
