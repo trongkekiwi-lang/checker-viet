@@ -86,7 +86,7 @@ async function gmPart(R, draw) {
   await Promise.all([
     need('gi') ? step('gi', gm('/v1/token/info', { chain: g, address: ca })) : 0,
     need('sec') ? step('sec', gm('/v1/token/security', { chain: g, address: ca })) : 0,
-    (!R.hRaw?.length || R.hFallback) ? gm('/v1/market/token_top_holders', { chain: g, address: ca, limit: 100 }).then(d => { if (d?.list?.length) { R.hRaw = d.list; R.hFallback = false; R.hs = null; } }, e => { R.steps.hRawErr = e.message; if (R.hRaw === undefined) R.hRaw = null; }).then(draw) : 0,
+    (!R.hRaw?.length || R.hFallback) ? gm('/v1/market/token_top_holders', { chain: g, address: ca, limit: 100 }).then(d => { if (d?.list?.length && (!d.list[0]?.token_address || same(d.list[0].token_address, ca))) { R.hRaw = d.list; R.hFallback = false; R.hs = null; } }, e => { R.steps.hRawErr = e.message; if (R.hRaw === undefined) R.hRaw = null; }).then(draw) : 0,
   ]);
   if (R.my !== scanId) return;
   addRecent(R);
@@ -226,7 +226,9 @@ async function findMetas(ca) {
 function normHolders(R) {
   const gi = R.gi || {}, launch = +gi.open_timestamp || +gi.creation_timestamp || (R.P?.pairCreatedAt ? R.P.pairCreatedAt / 1000 : 0);
   R.launchTs = launch;
-  return (R.hRaw || []).map(x => {
+  // only wallets that fit this chain's address format, so a stale or mixed-up response can never show 0x wallets on a Solana token
+  const fits = R.chain === 'solana' ? isSol : isEvm;
+  return (R.hRaw || []).filter(x => x && fits(String(x.address || ''))).map(x => {
     const t = [...(x.tags || []), ...(x.maker_token_tags || [])];
     const ts = +x.start_holding_at || 0;
     return {
