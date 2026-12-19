@@ -24,7 +24,7 @@ async function planInit() {
     if (!PLAN.open && PLAN.st.token) { const c = await J('/api/premium?check=' + encodeURIComponent(PLAN.st.token), {}, 8000); if (!c.ok) { PLAN.st.token = ''; PLAN.st.exp = 0; PLAN.save(); } }
   } catch (e) { PLAN.open = false; }        // no server (e.g. opened as a file) → treat as free
   renderPlanBadge();
-  if (RS.cur) renderReport(RS.cur);
+  if (typeof RS !== 'undefined' && RS.cur) renderReport(RS.cur);
   if (typeof RW !== 'undefined' && RW.cur) renderWallet(RW.cur);
   if (typeof renderTop === 'function') renderTop();
   if (typeof renderSmart === 'function' && TOP.sm.length) renderSmart();

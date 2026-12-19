@@ -540,3 +540,6 @@ form.ca input{padding:14px;font-size:16px}
 .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rbars{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rbars small{grid-column:1/-1;font-size:12px;margin-top:-2px}
+
+/* explanatory footnotes under blocks are hidden site-wide */
+p.note{display:none!important}
