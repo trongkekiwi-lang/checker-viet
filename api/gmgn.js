@@ -6,10 +6,10 @@ const crypto = require('crypto');
 const HOST = 'https://openapi.gmgn.ai';
 // Read-only routes only. No trading routes here.
 const ROUTES = {
-  'token/info': { path: '/v1/token/info', ttl: 30 },
-  'token/security': { path: '/v1/token/security', ttl: 60 },
-  'market/token_top_holders': { path: '/v1/market/token_top_holders', ttl: 30 },
-  'market/token_top_traders': { path: '/v1/market/token_top_traders', ttl: 30 },
+  'token/info': { path: '/v1/token/info', ttl: 90 },
+  'token/security': { path: '/v1/token/security', ttl: 600 },
+  'market/token_top_holders': { path: '/v1/market/token_top_holders', ttl: 120 },
+  'market/token_top_traders': { path: '/v1/market/token_top_traders', ttl: 180 },
   'market/rank': { path: '/v1/market/rank', ttl: 15 },
   'market/token_kline': { path: '/v1/market/token_kline', ttl: 20 },
   'user/kol': { path: '/v1/user/kol', ttl: 10 },

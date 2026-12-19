@@ -45,9 +45,29 @@ const PROXY_OK = new Set(['/v1/market/rank', '/v1/user/kol', '/v1/user/smartmone
 GMGN.proxy = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|soi\.test)/.test(location.hostname) ? null : false;   // null = not tried yet
 const proxyUrl = (path, qs) => { const q = new URLSearchParams(qs); q.delete('timestamp'); q.delete('client_id'); q.set('p', path.replace('/v1/', '')); return '/api/gmgn?' + q; };
 /* prio: 0 = CA scan (priority), 1 = background (board, KOL feed) */
+/* response cache per token / wallet: reopening a token or a retry doesn't spend rate limit again */
+const GM_TTL = { '/v1/token/info': 120, '/v1/token/security': 900, '/v1/market/token_top_holders': 120, '/v1/market/token_top_traders': 180, '/v1/user/created_tokens': 1800, '/v1/user/wallet_stats': 1800, '/v1/user/wallet_activity': 300 };
+const GMC = { mem: new Map(), disk: ld('soi.gmc', {}) };
+const gmKey = (path, params) => path + '?' + Object.keys(params).sort().map(k => k + '=' + [].concat(params[k]).join(',')).join('&');
+function gmCacheGet(k, ttl) {
+  const e = GMC.mem.get(k) || GMC.disk[k];
+  return e && Date.now() - e.t < ttl * 1000 ? e.d : undefined;
+}
+function gmCachePut(k, d) {
+  const e = { t: Date.now(), d }; GMC.mem.set(k, e);
+  try {
+    const txt = JSON.stringify(d); if (txt.length > 120000) return;            // big lists stay in memory only
+    GMC.disk[k] = e;
+    const ks = Object.keys(GMC.disk); if (ks.length > 60) ks.sort((a, b) => GMC.disk[a].t - GMC.disk[b].t).slice(0, ks.length - 60).forEach(x => delete GMC.disk[x]);
+    sv('soi.gmc', GMC.disk);
+  } catch (e2) { GMC.disk = {}; try { sv('soi.gmc', {}); } catch (e3) {} }
+}
 function gm(path, params = {}, prio = 0, body = null) {
+  const ttl = !body && GM_TTL[path], ck = ttl && gmKey(path, params);
+  if (ttl) { const hit = gmCacheGet(ck, ttl); if (hit !== undefined) return Promise.resolve(hit); }
   if (gmBanned()) return Promise.reject(new Error('GMGN rate-limited our key until ' + new Date(GMGN.banUntil).toLocaleTimeString('en-US')));
-  return new Promise((res, rej) => {
+  return new Promise((res0, rej) => {
+    const res = d => { if (ck && d != null) gmCachePut(ck, d); res0(d); };
     GMGN.q.push({ path, params, prio, res, rej, body });
     GMGN.q.sort((a, b) => a.prio - b.prio);
     gmPump();

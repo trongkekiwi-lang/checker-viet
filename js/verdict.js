@@ -134,8 +134,20 @@
     return out;
   }
 
+  // big established tokens (WSOL, majors, large caps): memecoin heuristics like "X account tied to many tokens"
+  // or "one holder can nuke the pool" are false alarms there, keep only contract-level risks
+  function isMajor(R) {
+    const P = R.P || {}, mc = +(P.marketCap || P.fdv || R.gi?.market_cap || 0), liq = +(P.liquidity?.usd || 0);
+    const sym = String(P.baseToken?.symbol || R.gi?.symbol || '').toUpperCase();
+    const MAJ = ['SOL', 'WSOL', 'USDC', 'USDT', 'WBNB', 'BNB', 'ETH', 'WETH', 'BTCB', 'WBTC', 'CBBTC', 'JITOSOL', 'MSOL', 'JUP', 'BONK', 'WIF', 'PYTH', 'RAY', 'JTO'];
+    return MAJ.includes(sym) || (mc >= 200e6 && liq >= 2e6);
+  }
   function verdict(R) {
-    const sig = signals(R);
+    let sig = signals(R);
+    if (isMajor(R)) {
+      sig = sig.filter(s => s.good || s.area === 'contract' || s.area === 'market' && !/paper thin|Low liquidity|only .* of mcap/.test(s.t));
+      sig.push({ area: 'market', t: 'Established large-cap token, memecoin rug checks don’t really apply', sev: 0, good: true, w: 3 });
+    }
     const bads = sig.filter(s => !s.good).sort((a, b) => b.sev - a.sev);
     const goods = sig.filter(s => s.good).sort((a, b) => (b.w || 1) - (a.w || 1));
     const worst = bads[0]?.sev || 0;
@@ -146,9 +158,9 @@
     let level = worst >= 60 || score < 40 ? 'red' : (worst >= 25 || score < 65) ? 'yellow' : 'green';
     if (R.an?.band === 'DANGER') level = 'red';
     const T = {
-      red: ['Danger', 'Stay away. High chance you get rekt.'],
-      yellow: ['Careful', 'Small size only, set a stop and watch the whales.'],
-      green: ['Looks OK', 'No major red flags spotted. Still DYOR.'],
+      red: ['AVOID', 'Stay away. High chance you get rekt.'],
+      yellow: ['WAIT', 'Not clean yet. Watch the whales, and if you go, size small with a stop.'],
+      green: ['APE', 'No major red flags. Size it like you can lose it. DYOR, not financial advice.'],
     }[level];
     const reasons = bads.slice(0, 3);
     if (reasons.length < 3) reasons.push(...goods.slice(0, 3 - reasons.length));
