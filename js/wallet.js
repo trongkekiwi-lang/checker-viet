@@ -124,9 +124,9 @@ function analyzeWallet(W) {
 function renderWallet(W) {
   const s = W.s30, s7 = W.s7, ps = s?.pnl_stat || {}, c = s?.common || {}, pro = PLAN.isPro();
   const head = `<div class="vcard wcard"><div class="vtok"><span class="ph">${c.avatar ? '' : '👛'}</span><div><h2>${c.twitter_username ? '@' + esc(c.twitter_username) : 'Wallet ' + esc(short(W.addr))}<small>${esc(W.kind || '')}</small></h2>
-    <div class="addr"><span class="ch solana">Solana</span><button type="button" data-copy="${esc(W.addr)}">${esc(short(W.addr))}</button><a class="pill" href="${expAddr('solana', esc(W.addr))}" target="_blank" rel="noopener">GMGN</a><a class="pill" href="https://solscan.io/account/${esc(W.addr)}" target="_blank" rel="noopener">Solscan</a></div></div></div>`;
-  if (W.s30 === undefined) { $('#repIn').innerHTML = head + '<p class="load">Reading the wallet from GMGN</p></div>'; return; }
-  if (!s) { $('#repIn').innerHTML = head + `<div class="empty">Couldn’t read this wallet yet${W.s30Err ? ': ' + esc(W.s30Err) : ''}. ${gmBanned() ? 'GMGN is rate-limiting us, retry in a minute.' : ''}</div></div>`; return; }
+    <div class="addr"><span class="ch solana">Solana</span><button type="button" data-copy="${esc(W.addr)}">${esc(short(W.addr))}</button><a class="pill" href="${expAddr('solana', esc(W.addr))}" target="_blank" rel="noopener">Solscan</a><a class="pill" href="https://solscan.io/account/${esc(W.addr)}" target="_blank" rel="noopener">Solscan</a></div></div></div>`;
+  if (W.s30 === undefined) { $('#repIn').innerHTML = head + '<p class="load">Reading the wallet</p></div>'; return; }
+  if (!s) { $('#repIn').innerHTML = head + `<div class="empty">Couldn’t read this wallet yet${W.s30Err ? ': ' + esc(W.s30Err) : ''}. </div></div>`; return; }
   const r30 = +s.realized_profit || 0, r7 = s7 ? +s7.realized_profit || 0 : null, wr = ps.winrate != null ? +ps.winrate : null;
   const sum = W.sum;
   const buckets = [['Down 50%+', ps.pnl_lt_nd5_num, 'var(--red)'], ['Down <50%', ps.pnl_nd5_0x_num, '#ff9a8a'], ['Up <2x', ps.pnl_0x_2x_num, '#9fd3ff'], ['2x–5x', ps.pnl_2x_5x_num, 'var(--grn)'], ['5x+', ps.pnl_gt_5x_num, 'var(--yel)']];

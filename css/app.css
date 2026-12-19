@@ -549,3 +549,5 @@ p.note{display:none!important}
 
 /* initials badge when a token has no logo anywhere: colored per symbol */
 .ph[style*='--h'],.ph2[style*='--h']{background:hsl(var(--h) 75% 62%);color:#0a0c1b}
+
+.scanbar{display:grid!important;gap:8px;background:rgba(255,255,255,.04)!important;border-color:var(--line,#2a2f55)!important}.scanbar i{display:block;height:6px;border-radius:6px;background:var(--soft,#1d2140);overflow:hidden}.scanbar i b{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yel));transition:width .6s}

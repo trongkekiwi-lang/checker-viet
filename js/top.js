@@ -60,7 +60,7 @@ function renderTop(cands, msg) {
   rows.sort((a, b) => b[k] - a[k] || b.sc - a.sc);
   TOP.rank = rows.slice(0, 10).map(r => r.addr);
   $('#topTxt').textContent = msg || `${rows.length} KOLs · scored at ${new Date(Math.max(0, ...rows.map(r => TOP.stats[r.addr].t))).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
-  if (!rows.length) { $('#topBody').innerHTML = `<tr><td colspan="10" class="mute" style="padding:24px 10px"><span class="load">Pulling every wallet's stats from GMGN</span></td></tr>`; return; }
+  if (!rows.length) { $('#topBody').innerHTML = `<tr><td colspan="10" class="mute" style="padding:24px 10px"><span class="load">Scoring every KOL wallet</span></td></tr>`; return; }
   const recent = {};
   (FEED.list || []).filter(x => x.side === 'buy').forEach(x => { if (!recent[x.maker]) recent[x.maker] = x; });
   const sc = v => v >= 70 ? 'var(--grn)' : v >= 50 ? 'var(--yel)' : 'var(--red)';
@@ -89,7 +89,7 @@ function typicalSize(addr) { const r = TOP.stats[addr]?.s; if (!r) return 0; ret
 async function loadSmart() {
   const all = [];
   for (const c of ['solana', 'bsc']) { try { const d = await gm('/v1/user/smartmoney', { chain: GC[c], limit: 50 }, 1); (d?.list || []).forEach(x => { x._c = c; all.push(x); }); } catch (e) {} }
-  if (!all.length) { $('#smTxt').textContent = gmBanned() ? 'GMGN is rate-limiting us, retry in a minute' : 'No data yet'; return; }
+  if (!all.length) { $('#smTxt').textContent = 'Loading smart money…'; return; }
   all.sort((a, b) => b.timestamp - a.timestamp);
   // each wallet's average buy size, from this feed (buys)
   const avg = {}; all.filter(x => x.side === 'buy').forEach(x => { const a = avg[x.maker] = avg[x.maker] || { s: 0, n: 0 }; a.s += +x.amount_usd || 0; a.n++; });

@@ -175,7 +175,7 @@
       if (fresh && thin) add(1, 'Fresh wallet, basically only bought this token');
       if (h.fundTs && h.ts && h.ts - h.fundTs >= 0 && h.ts - h.fundTs < 6 * 3600 && !isHub(h.funder)) add(1, 'Funded right before buying');
       if (o.hist?.made > 0) add(1, `This wallet has launched ${o.hist.made} tokens`);
-      if (h.susp) add(1, 'Flagged as sus by GMGN');
+      if (h.susp) add(1, 'Flagged as sus by onchain labels');
       if (!h.buyN && (h.transferIn || h.tIn) && h.pct >= 0.3) add(1, 'Never bought, only received transfers');
       o._fresh = fresh;
       return o;

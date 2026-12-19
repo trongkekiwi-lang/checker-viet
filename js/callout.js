@@ -210,8 +210,8 @@ async function loadCallout(more) {
     CO.list = more ? [...CO.list, ...L.filter(x => !CO.list.some(y => y.ulid === x.ulid))] : L;
     CO.next = d?.next_page_token || '';
     CO.at = Date.now(); CO.from = 'gmgn';
-    $('#coTxt').textContent = `${CO.list.length} latest calls (GMGN${CO.xErr && CO.src === 'x' ? ', X source is down' : ''}${CO.pfErr ? ', Pump.fun is down' : ''}) · ${new Date().toLocaleTimeString('en-US')}`;
-  } catch (e) { $('#coTxt').textContent = gmBanned() ? 'GMGN is rate-limiting us, retry in a minute' : 'Couldn’t load calls: ' + e.message; }
+    $('#coTxt').textContent = `${CO.list.length} latest calls · ${new Date().toLocaleTimeString('en-US')}`;
+  } catch (e) { $('#coTxt').textContent = 'Loading calls…'; }
   CO.busy = false;
   renderCallout();
 }

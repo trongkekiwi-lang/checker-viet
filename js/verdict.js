@@ -130,7 +130,7 @@
     }
 
     /* 7. data coverage: no GMGN, no green verdict */
-    if (R.done && !R.gi) bad('data', 'GMGN is rate-limiting us, so no dev, KOL or funding data yet. We’ll retry automatically', 26);
+    if (R.done && !R.gi) bad('data', 'Deep scan still loading, the score can still move', 26);
     return out;
   }
 

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="img/logo.svg?v=10" type="image/svg+xml">
+<link rel="icon" href="img/logo.svg?v=12" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <meta name="theme-color" content="#151b6e">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <nav>
@@ -22,7 +22,6 @@
       <a href="#watch">Watchlist <span class="cnt" id="wlCount"></span></a>
       <a href="#top">Top KOL</a>
       <a href="#smart">Smart money</a>
-      <a href="#callout">Call out</a>
       <a href="#kol">My wallets</a>
       <button type="button" id="openAl">🔔 Alerts</button>
       <button type="button" id="openSet" aria-label="Settings">⚙</button>
@@ -122,25 +121,11 @@
       <div class="card"><h3><span class="dot" style="background:var(--grn)"></span>Smart money bags, last 1h</h3><div class="smhot" id="smHot"></div></div>
       <div class="feed" style="box-shadow:8px 8px 0 var(--grn)"><div class="fl" id="smFeed"></div></div>
     </div>
-    <p class="note">Smart money wallets are tagged by GMGN (smart degens, wallets that print consistently). "Unusual size" = a buy 3x bigger than that wallet's usual size, idea from solana-alpha-tracker.</p>
+    <p class="note">Smart money = smart degens, wallets that print consistently. "Unusual size" = a buy 3x bigger than that wallet's usual size, idea from solana-alpha-tracker.</p>
   </div>
 </section>
 
-<section id="callout" class="band coband">
-  <div class="wrap">
-    <div class="bhead"><div><h2>Call out</h2><p class="mute" style="margin:6px 0 0;max-width:640px">Someone calls a token. We snapshot the price and mcap at the call, then track how many x it did since, and whether the caller is still holding or already dumped on you.</p><div class="live" style="margin-top:10px"><i></i><span id="coTxt">Scroll here to load</span></div></div>
-      <div class="ctrls"><div class="seg" id="coSrc" role="group" aria-label="Source" hidden><button type="button" data-v="x" aria-pressed="true">From X</button><button type="button" data-v="auto" aria-pressed="false" hidden>Pump.fun</button><button type="button" data-v="gmgn" aria-pressed="false">GMGN</button></div><div class="seg" id="coChain" role="group" aria-label="Chain"><button type="button" data-v="sol" aria-pressed="true">Solana</button><button type="button" data-v="bsc" aria-pressed="false">BSC</button><button type="button" data-v="robinhood" aria-pressed="false">Robinhood</button></div>
-      <div class="seg" id="coTabs" role="group" aria-label="Filter"><button type="button" data-v="all" aria-pressed="true">Latest</button><button type="button" data-v="kol" aria-pressed="false">KOLs only</button><button type="button" data-v="hold" aria-pressed="false">Still holding $100+</button></div></div></div>
-    <div class="cogrid">
-      <div class="cofeed" id="coFeed"></div>
-      <aside class="coside">
-        <div class="card"><h3><span class="dot" style="background:var(--yel)"></span>Most called tokens</h3><div class="smhot" id="coHot"></div></div>
-        <div class="card"><h3><span class="dot" style="background:var(--pink)"></span><span id="coTopH">Callers who are cooking</span></h3><p class="mute small" style="margin:0">Average x since the call, across the calls loaded. Tap to see the 30d track record.</p><div class="cotop" id="coTop"></div></div>
-      </aside>
-    </div>
-    <p class="note">"From X" source: Degen Eye reads posts with a CA from KOLs and accounts with real engagement, pulls the price at post time from GeckoTerminal candles, and matches KOL onchain wallets to see if they bought before calling or already dumped. GMGN Call-out runs alongside. A call is a public shill, not a buy signal. X-ray the CA before you ape.</p>
-  </div>
-</section>
+
 
 <section id="kol" class="kolband band">
   <div class="wrap">
@@ -151,7 +136,7 @@
       <div class="row" style="justify-content:flex-start;margin-top:18px">
         <button type="button" class="btn primary" id="addKol">Add KOL wallet</button>
         <button type="button" class="btn" id="bulkKol">Paste a whole list</button>
-        <button type="button" class="btn" id="gmKol">Pull KOLs from GMGN</button>
+        <button type="button" class="btn" id="gmKol">Pull active KOLs</button>
         <button type="button" class="btn" id="expKol">Copy list</button>
       </div>
     </div>
@@ -165,7 +150,7 @@
       <h3>KOLs aping right now <span class="live" style="color:#a3a5c7"><i></i><span id="feedTxt">Loading</span></span></h3>
       <div class="hotk" id="hotk"></div>
       <div class="fl" id="feed"></div>
-      <p class="note" style="color:#a3a5c7">KOL wallets tagged by GMGN, refreshed every 30s. Pink chips = tokens bought by 2+ KOLs in the last hour. Tap a trade to x-ray it.</p>
+      <p class="note" style="color:#a3a5c7">KOL wallets, refreshed every 30s. Pink chips = tokens bought by 2+ KOLs in the last hour. Tap a trade to x-ray it.</p>
     </div>
   </div>
 </section>
@@ -173,7 +158,7 @@
 <footer>
   <div class="wrap">
     <div><b style="font-family:var(--d)">degen eye.</b> A research tool, not financial advice. DYOR.</div>
-    <div>Data: <a href="https://gmgn.ai" target="_blank" rel="noopener">GMGN</a>, <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Wallet clustering ideas from crawlscan and aiagentzoo.</div>
+    <div>Data: <a href="https://dexscreener.com" target="_blank" rel="noopener">DexScreener</a>, <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a>. Wallet clustering ideas from crawlscan and aiagentzoo.</div>
   </div>
 </footer>
 
@@ -196,15 +181,13 @@
 </form></dialog>
 
 <dialog id="dlgSet"><form method="dialog" id="setForm">
-  <h3>Settings</h3>
-  <p class="mute" style="margin:0">A GMGN key is already built in. Only fill this in if you want to use your own key (saved in this browser).</p>
-  <label>GMGN API key <small>leave empty = default key</small><input class="in" id="sGmgn" spellcheck="false" placeholder="gmgn_..."></label>
+  <h3>Settings</h3><input type="hidden" id="sGmgn">
   <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Save</button></div>
 </form></dialog>
 
 <dialog id="dlgAl" class="wide"><form method="dialog" id="alForm">
   <h3>🔔 KOL alerts</h3>
-  <p class="mute" style="margin:0">We read GMGN's KOL trade feed every 30s and ping you when a rule hits. Alerts only run while this page is open (a background tab is fine).</p>
+  <p class="mute" style="margin:0">We watch the KOL trade feed every 30s and ping you when a rule hits. Alerts only run while this page is open (a background tab is fine).</p>
   <div class="tg">
     <label class="ck"><input type="checkbox" id="aWl"> A KOL buys something on your watchlist</label>
     <label class="ck"><input type="checkbox" id="aMulti"> 3+ KOLs ape the same token within 15 min</label>
@@ -287,20 +270,19 @@
 </form></dialog>
 
 <div id="toast" role="status"></div>
-<script src="js/exchanges.js?v=10"></script>
-<script src="js/kols-verified.js?v=10"></script>
-<script src="js/util.js?v=10"></script>
-<script src="js/api.js?v=10"></script>
-<script src="js/plan.js?v=10"></script>
-<script src="js/radar.js?v=10"></script>
-<script src="js/engine.js?v=10"></script>
-<script src="js/forensics.js?v=10"></script>
-<script src="js/verdict.js?v=10"></script>
-<script src="js/report.js?v=10"></script>
-<script src="js/wallet.js?v=10"></script>
-<script src="js/share.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
-<script src="js/top.js?v=10"></script>
-<script src="js/callout.js?v=10"></script>
+<script src="js/exchanges.js?v=12"></script>
+<script src="js/kols-verified.js?v=12"></script>
+<script src="js/util.js?v=12"></script>
+<script src="js/api.js?v=12"></script>
+<script src="js/plan.js?v=12"></script>
+<script src="js/radar.js?v=12"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/forensics.js?v=12"></script>
+<script src="js/verdict.js?v=12"></script>
+<script src="js/report.js?v=12"></script>
+<script src="js/wallet.js?v=12"></script>
+<script src="js/share.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
+<script src="js/top.js?v=12"></script>
 </body>
 </html>

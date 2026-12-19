@@ -67,7 +67,7 @@ async function loadHotGM() {
   const missing = chains.filter(c => !RANK[c + iv]);
   missing.forEach((c, i) => setTimeout(() => rankOne(c, iv).then(() => { if (S.src === 'gm') { mergeRank(); renderHot(); renderTick(); } }, () => {}), 4000 * (i + 1)));
   const rows = chains.flatMap(c => RANK[c + iv]?.rows || []);
-  if (!rows.length) throw new Error('GMGN returned nothing');
+  if (!rows.length) throw new Error('Feed returned nothing');
   return { rows, ok: chains.length - bad - missing.length, total: chains.length };
 }
 function mergeRank() {
@@ -99,8 +99,8 @@ async function loadHot() {
     const { rows, ok, total } = out;
     document.body.classList.toggle('gm', S.src === 'gm');
     $('#srcNote').textContent = S.src === 'gm'
-      ? 'Source: GMGN trending board, with KOL and smart money wallet counts plus risk flags (rug, wash trading, top 10, bundles). Refreshes every 30s. Tap a row to x-ray it, tap ☆ to watch it.'
-      : 'Source: trending tokens on GeckoTerminal and boosted tokens on DexScreener. GMGN isn’t answering (key probably rate-limited for a bit), so we’re on the backup feed.';
+      ? 'Trending board with KOL and smart money wallet counts plus risk flags (rug, wash trading, top 10, bundles). Refreshes every 30s. Tap a row to x-ray it, tap ☆ to watch it.'
+      : 'Trending tokens across DexScreener and GeckoTerminal. Refreshes every 30s. Tap a row to x-ray it, tap ☆ to watch it.';
     if (rows.length) { S.prev = {}; S.hot.forEach(p => S.prev[p.baseToken.address] = p.priceUsd); S.hot = rows; }
     $('#liveTxt').textContent = `${S.hot.length} tokens · updated ${new Date().toLocaleTimeString('en-US')}${ok < total && S.src !== 'gm' ? ` · ${total - ok}/${total} sources down` : ''}`;
     renderHot(); renderTick();
@@ -209,7 +209,7 @@ function fire(key, title, text, ca) {
   const link = `${location.href.split('#')[0]}#${ca}`;
   const it = { title, text, ca, t: Date.now() }; AL.log = [it, ...(AL.log || [])].slice(0, 30); renderAlertLog();
   if (AL.cfg.notify && 'Notification' in window && Notification.permission === 'granted') { try { const n = new Notification(title, { body: text, tag: key }); n.onclick = () => { focus(); check(ca); }; } catch (e) {} }
-  if (PLAN.isPro()) tgSend(`🔔 ${title}\n${text}\n${link}\nGMGN: https://gmgn.ai/sol/token/${ca}`);
+  if (PLAN.isPro()) tgSend(`🔔 ${title}\n${text}\n${link}\nBuy: https://gmgn.ai/sol/token/${ca}`);
   toast(title);
 }
 function runAlerts(list) {
@@ -237,7 +237,7 @@ function renderAlertLog() {
 /* ===================== KOL list ===================== */
 function renderKols() {
   const body = $('#kolBody');
-  if (!S.kols.length) { body.innerHTML = `<tr><td colspan="5" style="padding:16px 0"><div class="empty">No wallets yet. Add KOL wallets you trust, or hit “Pull KOLs from GMGN” to load the active ones.</div></td></tr>`; return; }
+  if (!S.kols.length) { body.innerHTML = `<tr><td colspan="5" style="padding:16px 0"><div class="empty">No wallets yet. Add KOL wallets you trust, or hit “Pull active KOLs” to load the ones trading right now.</div></td></tr>`; return; }
   const rows = S.kols.map((k, i) => ({ k, i, h: S.hits[k.addr] || [] })).sort((a, b) => b.h.length - a.h.length);
   body.innerHTML = rows.map(({ k, i, h }) => `<tr><td><b>${esc(k.name)}</b>${k.x ? `<br><a href="https://x.com/${esc(k.x.replace(/^@/, ''))}" target="_blank" rel="noopener" style="font-size:13px">${esc('@' + k.x.replace(/^@/, ''))}</a>` : ''}</td><td>${k.chain === 'solana' ? '<span class="ch solana">Solana</span>' : '<span class="ch bsc">EVM</span>'}</td><td><button type="button" class="btn" data-copy="${esc(k.addr)}" style="font-size:13px">${esc(short(k.addr))}</button></td><td class="r">${h.length ? h.slice(0, 4).map(x => `<button type="button" class="tag hot" data-ca="${esc(x.ca)}" style="border:0;cursor:pointer">${esc(x.sym)}</button>`).join(' ') : '<span class="mute">–</span>'}</td><td class="r"><button type="button" class="btn" data-del="${i}" aria-label="Remove ${esc(k.name)}">Remove</button></td></tr>`).join('');
 }
@@ -300,7 +300,7 @@ $('#expKol').onclick = () => copy(JSON.stringify(S.kols));
 $('#gmKol').onclick = () => {
   let n = 0; const seen = new Set();
   FEED.list.forEach(x => { const h = x.maker_info?.twitter_username; if (!h || seen.has(x.maker)) return; seen.add(x.maker); if (addK('@' + h, x.maker, '@' + h)) n++; });
-  sv('soi.kols', S.kols); renderKols(); toast(n ? `Added ${n} KOL wallets from GMGN` : 'No new wallets, wait for the KOL feed to load');
+  sv('soi.kols', S.kols); renderKols(); toast(n ? `Added ${n} active KOL wallets` : 'No new wallets, wait for the KOL feed to load');
 };
 
 /* settings */

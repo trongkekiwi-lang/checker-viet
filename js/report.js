@@ -2,8 +2,8 @@
 const KIND = { dev: ['#ffd60a', 'Dev / creator'], kol: ['#ff3d8b', 'KOL'], rat: ['#ff8a00', 'Sniper / bundler / insider'], sm: ['#00c2a8', 'Smart money'], lp: ['#3b4dff', 'Pool / LP'], lock: ['#12b76a', 'Lock / burn'], cex: ['#9aa0c8', 'CEX / contract'], h: ['#5d6396', 'Holder'] };
 const OPC = ['#ff3d8b', '#ff8a00', '#00c2a8', '#ffd60a', '#7d8bff', '#e8452c', '#12b76a', '#c46bff', '#3ec8ff', '#ff9ecb'];
 const WHY = { funder: 'same funding wallet', funder2: 'shared funding 2 hops back', funder3: 'shared funding 3 hops back', direct: 'sent to each other', pack: 'bought in the same second, similar size' };
-const BANDVN = { CLEAN: ['Clean', 'var(--grn)'], OK: ['OK', 'var(--grn)'], RISKY: ['Risky', 'var(--yel)'], DANGER: ['Danger', 'var(--red)'], TOO_EARLY: ['Too early to score', 'var(--line)'] };
-const PARTVN = { operator: 'How hard the biggest cluster can dump', virgin: 'Brand-new wallets in the top', transfer: 'Tokens received by transfer', sniper: 'First-30s snipers not sold', concentration: 'Top 20 concentration' };
+const BANDVN = { CLEAN: ['Clean af', 'var(--grn)'], OK: ['Mid, looks fine', 'var(--grn)'], RISKY: ['Sketchy', 'var(--yel)'], DANGER: ['Rug alert', 'var(--red)'], TOO_EARLY: ['Too early to call', 'var(--line)'] };
+const PARTVN = { operator: 'Biggest crew’s dump power', virgin: 'Fresh wallets in the top', transfer: 'Bags sent in, not bought', sniper: 'Snipers still sitting on bags', concentration: 'How top-heavy the top 20 is' };
 const RUGVN = { linked: 'linked wallets', transfer: 'transfer receivers', fresh: 'brand-new wallets', bundle: 'snipers, bundlers not sold' };
 const LVL = { red: 'var(--red)', yellow: 'var(--yel)', green: 'var(--grn)' };
 const CEX_RE = /binance|okx|coinbase|bybit|kraken|kucoin|gate|mexc|bitget|htx|huobi|crypto\.com|bitfinex|bitstamp|upbit|bithumb|exchange|cex/i;
@@ -62,10 +62,12 @@ async function check(raw) {
   if (my !== scanId) return;
   if (!R.hRaw?.length && R.rc?.topHolders?.length) { R.hRaw = rcHolders(R.rc); R.hFallback = 'RugCheck'; runEngine(R); }
   else if (!R.hRaw?.length && R.gp?.holders?.length) { R.hRaw = gpHolders(R.gp, R); R.hFallback = 'GoPlus'; runEngine(R); }
+  if (R.chain === 'solana' && R.hFallback) rpcEnrich(R, draw);     // no GMGN wallet data: read age, SOL and funder straight from chain
   R.done = true; draw();
   recordKolHits(R);
   // GMGN rate-limited: auto retry when it expires (max 3 times) to fill in the real numbers
-  for (let k = 0; k < 3 && gmMissing(R) && my === scanId; k++) {
+  for (let k = 0; k < 8 && gmMissing(R) && my === scanId; k++) {
+    if (k === 7) R.lastTry = true;
     R.retryAt = Math.max(GMGN.banUntil, Date.now()) + 1500; draw();
     await sleep(R.retryAt - Date.now());
     if (my !== scanId) return;
@@ -75,6 +77,7 @@ async function check(raw) {
     if (my !== scanId) return;
     draw(); recordKolHits(R);
   }
+  if (my === scanId && gmMissing(R)) { R.gaveUp = true; draw(); }
 }
 const gmMissing = R => !R.gi || !R.sec || (!R.hRaw?.length || R.hFallback) || (R.gi?.dev?.creator_address && !R.dev) || R.kolH == null || R.traders === null || R.devAct === null || R.deep === false;
 
@@ -102,6 +105,49 @@ async function gmPart(R, draw) {
   await extra;
   if (R.my !== scanId) return;
   if (!R.hFallback && R.hRaw?.length && !R.deep) { R.deep = true; await deepWallets(R, draw); }
+}
+/* Solana RPC fallback for the holder x-ray: SOL balance, wallet age (first tx) and who funded it.
+ * Only used when GMGN's per-wallet data is missing; GMGN data replaces it when it arrives. */
+const RPC_URL = 'https://solana-rpc.publicnode.com';
+async function rpc(method, params, tries = 3) {
+  for (let k = 0; ; k++) {
+    try {
+      const r = await J(RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, 20000);
+      if (r.error) throw new Error(r.error.message);
+      return r.result;
+    } catch (e) { if (k >= tries - 1) throw e; await sleep(1200 * (k + 1)); }   // public RPC throttles bursts
+  }
+}
+async function rpcEnrich(R, draw) {
+  const my = R.my, raw = R.hRaw;
+  const list = raw.filter(x => !(+x.addr_type) && isSol(x.address || '')).slice(0, 25);
+  if (!list.length) return;
+  R.rpcStep = 0; R.rpcN = list.length;
+  const one = async x => {
+    try {
+      if (x.native_balance == null) { const b = await rpc('getBalance', [x.address]); if (b?.value != null) x.native_balance = b.value; }
+    } catch (e) {}
+    try {
+      const sigs = await rpc('getSignaturesForAddress', [x.address, { limit: 1000 }]);
+      if (!sigs?.length) return;
+      x.rpc_tx = sigs.length;                                  // 1000 = at least that many
+      const last = sigs[sigs.length - 1];
+      if (sigs.length < 1000 && last.blockTime) x.created_at = x.created_at || last.blockTime;
+      if (sigs.length < 1000 && !x.native_transfer) {
+        const tx = await rpc('getTransaction', [last.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+        const ins = [...(tx?.transaction?.message?.instructions || []), ...((tx?.meta?.innerInstructions || []).flatMap(i => i.instructions))];
+        const t = ins.find(i => i.program === 'system' && /transfer/.test(i.parsed?.type || '') && i.parsed?.info?.destination === x.address);
+        if (t) x.native_transfer = { from_address: t.parsed.info.source, amount: (+t.parsed.info.lamports || 0) / 1e9, timestamp: last.blockTime };
+      }
+    } catch (e) {}
+  };
+  for (let i = 0; i < list.length; i += 4) {
+    if (my !== scanId || R.hRaw !== raw) return;
+    await Promise.all(list.slice(i, i + 4).map(one));
+    R.rpcStep = Math.min(list.length, i + 4);
+    R.hs = null; runEngine(R); draw();
+  }
+  R.rpcStep = R.rpcN;
 }
 /* extra onchain data: what the dev did with this token, how fast they dumped old ones, top traders (wash trading) */
 async function onchainExtra(R, draw, creator) {
@@ -156,7 +202,7 @@ function contractFacts(R) {
   const freeze = pick(s.renounced_freeze_account, rpc ? !rpc.freezeAuth : undefined, rcm ? !rcm.freezeAuthority : undefined, st(gp.freezable));
   const lockPct = s.lock_summary ? +s.lock_summary.lock_percent : undefined;
   let lp = s.burn_status === 'burn' ? 'burn' : lockPct > 0 ? 'lock' : (s.burn_status !== undefined || lockPct !== undefined) ? 'none' : undefined;
-  let lpPct = lockPct, lpSrc = lp ? 'GMGN' : '';
+  let lpPct = lockPct, lpSrc = lp ? 'Onchain' : '';
   if (!lp && rc?.markets?.length) {   // RugCheck: LP locked/burned in the biggest pool
     const amm = rc.markets.filter(x => !/dlmm|clmm|whirlpool|concentrated/i.test(x.marketType || ''));   // concentrated pools have no LP token to burn
     const m = (amm.length ? amm : rc.markets).slice().sort((a, b) => (+b.lp?.quoteUSD || 0) + (+b.lp?.baseUSD || 0) - (+a.lp?.quoteUSD || 0) - (+a.lp?.baseUSD || 0))[0];
@@ -169,7 +215,7 @@ function contractFacts(R) {
     sellTax: pick(s.sell_tax !== undefined ? +s.sell_tax : undefined, gp.sell_tax !== undefined ? +gp.sell_tax : undefined, R.chain === 'solana' ? fee : undefined),
     holders: pick(R.gi?.holder_count ? +R.gi.holder_count : undefined, gp.holder_count ? +gp.holder_count : undefined, rc?.totalHolders ? +rc.totalHolders : undefined),
     holdersSrc: R.gi?.holder_count ? '' : gp.holder_count ? 'GoPlus' : rc?.totalHolders ? 'RugCheck' : '',
-    src: [R.sec && 'GMGN', rpc && 'RPC Solana', !R.sec && rc && 'RugCheck', !R.sec && R.gp && 'GoPlus'].filter(Boolean).join(', '),
+    src: [R.sec && 'Degen Eye', rpc && 'Solana RPC', !R.sec && rc && 'RugCheck', !R.sec && R.gp && 'GoPlus'].filter(Boolean).join(', '),
   };
 }
 
@@ -369,22 +415,21 @@ function renderReport(R) {
       </div>
     </div>
     <div class="vact">
-      <a class="btn primary big" href="${esc(gmUrl)}" target="_blank" rel="noopener">Ape on GMGN</a>
+      <a class="btn primary big" href="${esc(gmUrl)}" target="_blank" rel="noopener">Ape it</a>
       <button type="button" class="btn" id="wlBtn">${watched ? '★ Watching' : '☆ Watch'}</button>
       <button type="button" class="btn" id="shareBtn">Share card</button>
       <a class="btn" href="${esc(P.url || `https://dexscreener.com/${R.chain}/${ca}`)}" target="_blank" rel="noopener">Chart</a>
       <button type="button" class="btn" data-copy="${esc(location.href.split('#')[0] + '#' + ca)}">Copy link</button>
     </div>
     ${campStrip(R)}
-    ${R.done && gmMissing(R) ? `<p class="gmwarn">${R.retrying ? '<span class="load">Refetching from GMGN</span>' : `GMGN is rate-limiting us, so a few parts are missing. ${R.retryAt ? `Auto retry in <b class="cd" data-at="${R.retryAt}">${Math.max(1, Math.ceil((R.retryAt - Date.now()) / 1000))}</b>s, no need to click anything.` : ''}`}</p>` : ''}
+    ${R.done && gmMissing(R) && !R.gaveUp ? `<p class="gmwarn scanbar"><span class="load">Deep scan running · ${scanPct(R)}%</span><i><b style="width:${scanPct(R)}%"></b></i></p>` : ''}
   </div>
-  <nav class="secnav scroll">${[['s-dv', 'Dev wallet'], ['s-sus', 'Dev alts'], ['s-hw', 'Every holder'], ['s-bh', 'Behavior'], ['s-ln', 'Launch'], ['s-hd', 'Bubble map'], ['s-ct', 'Contract'], ['s-mk', 'Trading'], ['s-kl', 'KOLs'], ['s-sc', 'Community']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+  <nav class="secnav scroll">${[['s-dv', 'Dev wallet'], ['s-sus', 'Dev alts'], ['s-hw', 'Every holder'], ['s-bh', 'Behavior'], ['s-hd', 'Bubble map'], ['s-ct', 'Contract'], ['s-mk', 'Trading'], ['s-kl', 'KOLs'], ['s-sc', 'Social']].map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
   <div class="rgrid">
     ${cardDev(R, V)}
     ${cardSuspects(R)}
     ${cardWallets(R)}
     ${cardBehavior(R)}
-    ${cardLaunch(R)}
     ${cardHolders(R)}
     ${cardOps(R)}
     ${cardContract(R, V)}
@@ -401,9 +446,16 @@ function renderReport(R) {
 const dash = v => v === undefined ? '<span class="load"></span>' : '<span class="mute">Unknown</span>';
 const val = (v, unit = '') => v === undefined || v === null || v === '' ? '<span class="mute">Unknown</span>' : num(+v, 0) + unit;
 function gmWait(R, what) {
-  if (R.gi === undefined || R.retrying) return `<p class="load">Pulling ${what} from GMGN</p>`;
-  const sec = R.retryAt ? Math.max(1, Math.ceil((R.retryAt - Date.now()) / 1000)) : 0;
-  return `<div class="empty">GMGN is rate-limiting us, so no ${what} yet. ${sec ? `Auto retry in about <b class="cd" data-at="${R.retryAt}">${sec}</b>s.` : ''}</div>`;
+  if (R.gaveUp) return `<div class="empty">Not enough onchain data on this token yet.</div>`;
+  return `<p class="load">Loading ${what} · ${scanPct(R)}%</p>`;
+}
+/* how much of the scan has landed, 0–99 while anything is still coming in */
+function scanPct(R) {
+  const parts = [R.P !== undefined, R.gi != null, R.sec != null, !!(R.hRaw?.length && !R.hFallback), R.kolH != null, R.traders != null,
+    !R.gi?.dev?.creator_address || R.dev != null, R.devAct != null, R.rc !== undefined, R.gp !== undefined, R.deep === true];
+  let p = parts.filter(Boolean).length / parts.length;
+  if (R.rpcN) p = Math.max(p, 0.35 + 0.3 * (R.rpcStep || 0) / R.rpcN);
+  return Math.max(5, Math.min(99, Math.round(p * 100)));
 }
 const checksFor = (V, area) => V.all.filter(s => s.area === area).sort((a, b) => (b.sev || 0) - (a.sev || 0)).map(s => `<li class="${s.good ? 'g' : s.sev >= 50 ? 'b' : 'w'}">${esc(s.t)}</li>`).join('');
 
@@ -454,17 +506,17 @@ function cardOps(R) {
   if (!an) return R.hRaw === undefined ? '' : '';
   const big = an.ops[0], multi = an.ops.filter(o => o.wallets.length > 1), bv = BANDVN[an.band] || BANDVN.RISKY, imp = an.head.impact, side = an.side || [];
   const col = k => { const v = an.parts[k] / an.C.WEIGHTS[k]; return v >= .7 ? 'var(--grn)' : v >= .35 ? 'var(--yel)' : 'var(--red)'; };
-  return `<div class="card full opc"><h3><span class="dot" style="background:var(--ink)"></span>Who actually holds this <span class="bandp" style="background:${bv[1]}">${bv[0]}${an.score != null ? ' · ' + an.score + '/100' : ''}</span></h3>
-  <p class="big">${an.H.length} top wallets are <em>${an.ops.length} players</em>. The biggest cluster holds ${((big?.share || 0) * 100).toFixed(1)}% of supply${imp != null ? `, if they dump it all price nukes <em>${(imp * 100).toFixed(0)}%</em>` : ''}.</p>
+  return `<div class="card full opc"><h3><span class="dot" style="background:var(--ink)"></span>Who’s really holding the bag <span class="bandp" style="background:${bv[1]}">${bv[0]}${an.score != null ? ' · ' + an.score + '/100' : ''}</span></h3>
+  <p class="big">Top ${an.H.length} wallets are really <em>${an.ops.length} ${an.ops.length === 1 ? 'player' : 'players'}</em>. Biggest crew sits on ${((big?.share || 0) * 100).toFixed(1)}% of supply${imp != null ? `. If they dump it all, chart nukes <em>${(imp * 100).toFixed(0)}%</em>` : ''}.</p>
   <div class="og">
-    <div><p class="mute small">Score across 5 parts, out of 100</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k => `<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k] / an.C.WEIGHTS[k] * 100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
+    <div><p class="mute small">Holder score, higher = safer</p><div class="bars">${Object.keys(an.C.WEIGHTS).map(k => `<div><span>${PARTVN[k]}</span><b>${an.parts[k]}/${an.C.WEIGHTS[k]}</b><i><b style="width:${(an.parts[k] / an.C.WEIGHTS[k] * 100).toFixed(0)}%;background:${col(k)}"></b></i></div>`).join('')}</div></div>
     <div style="display:grid;gap:12px;align-content:start">
-      <ul class="checks">${an.gates.length ? an.gates.map(g => `<li class="${g.hard ? 'b' : 'w'}">${esc(g.t)}</li>`).join('') : '<li class="g">No warning rules triggered</li>'}</ul>
+      <ul class="checks">${an.gates.length ? an.gates.map(g => `<li class="${g.hard ? 'b' : 'w'}">${esc(g.t)}</li>`).join('') : '<li class="g">No red flags tripped. Looks organic</li>'}</ul>
       ${an.rug ? `<div class="rug"><small>If every sus wallet dumps at once</small><br><b>Price nukes ${(an.rug.drop * 100).toFixed(0)}%</b><br><small>${an.rug.parts.map(p => `${RUGVN[p.kind]} ${(p.share * 100).toFixed(1)}%`).join(' · ')}</small></div>` : ''}
       ${side.length ? lockBox(`<div><b style="color:var(--pink)">KOL side wallets</b>${side.map(x => `<div class="kolrow" style="margin-top:6px"><b>${esc(short(x.addr))}</b><span>${esc(x.kol)}</span><small>funded by ${esc(x.kol)}${x.hop > 1 ? ` via ${x.hop - 1} hop wallets` : ' directly'}</small></div>`).join('')}</div>`, `${side.length} KOL side wallets holding`, 'See which KOLs are hiding behind alt wallets') : ''}
       ${an.devLinked.length ? `<p class="small"><b>${an.devLinked.length} wallets</b> in the top were funded from the dev side.</p>` : ''}
     </div>
-    <div><p class="mute small">${multi.length ? `${multi.length} linked wallet clusters. Tap one to see it on the bubble map.` : 'No linked wallet clusters in the top.'}</p>
+    <div><p class="mute small">${multi.length ? `${multi.length} linked wallet crews. Tap one to light it up on the bubble map.` : 'No linked wallet crews in the top. Looks organic.'}</p>
       ${(h => multi.length ? lockBox(h, `${multi.length} linked wallet clusters`, 'Every cluster, why it was grouped, highlighted on the bubble map') : h)(`<div class="oplist">${multi.slice(0, 7).map((o, i) => `<button type="button" class="op" data-op="${o.rank}"><span class="sw" style="background:${OPC[i % OPC.length]}"></span><b>Cluster ${i + 1} · ${o.wallets.length} wallets</b><b>${(o.share * 100).toFixed(1)}%</b><small>${o.why.map(w => WHY[w] || w).join(', ')}${o.level === 'pack' ? ' (behavioral signal, counted at 60%)' : ''}</small></button>`).join('')}</div>`)}</div>
   </div>
   <p class="note">Wallets are clustered by funding chains up to 3 hops (CEXes skipped), direct token transfers and same-second buy packs. Dump impact uses an x·y=k pool: 1 − (R/(R+q))². Scoring ideas from crawlscan and aiagentzoo.</p></div>`;
@@ -576,8 +628,8 @@ function cardWallets(R) {
       <td class="r">${o.age != null && o.age >= 0 ? dur(o.age) : '–'}</td>
       <td class="r">${o.sol != null ? num(o.sol, 2) : '–'}</td>
       <td>${o.fund ? `${o.fund.name ? esc(o.fund.name) : exName(o.fund.from) ? esc(exName(o.fund.from)) : wLink(R, o.fund.from)}${o.fund.amt ? ` <small class="mute">${num(o.fund.amt, 2)}</small>` : ''}` : '<span class="mute">–</span>'}</td>
-      <td class="r">${o.buyN}/${o.sellN}</td>
-      <td class="r">${o.soldPct > 0.005 ? pc(o.soldPct) : '0%'}</td>
+      <td class="r">${R.hFallback ? '–' : `${o.buyN}/${o.sellN}`}</td>
+      <td class="r">${R.hFallback ? '–' : o.soldPct > 0.005 ? pc(o.soldPct) : '0%'}</td>
       <td class="r">${o.profit != null ? `<span class="${o.profit >= 0 ? 'up' : 'dn'}">${o.profit >= 0 ? '+' : ''}${usd(o.profit)}</span>` : '–'}</td>
       <td class="r">${hi ? `${hi.tokens} tokens${hi.win != null ? ` · won ${pc(hi.win)}` : ''}${hi.made ? ` · <b class="dn">launched ${hi.made}</b>` : ''}` : '<span class="mute">–</span>'}</td>
       <td class="wrap small">${flags.length ? esc(flags.join(' · ')) : ''}</td></tr>`;
@@ -589,7 +641,7 @@ function cardWallets(R) {
     <div class="seg sm" id="hwf">${chips.map(([k, t]) => `<button type="button" data-c="${k}" aria-pressed="${f === k}">${esc(t)}${k !== 'all' ? ` <small>${fx.cnt[k]} · ${pp(fx.sum[k])}</small>` : ''}</button>`).join('')}</div>
     <div class="tscroll"><table class="hwt"><thead><tr><th>#</th><th>Wallet</th><th class="r">Holds</th><th>Type</th><th class="r">Wallet age</th><th class="r">${R.chain === 'solana' ? 'SOL' : 'Balance'}</th><th>Funded by</th><th class="r">Buys/sells</th><th class="r">Sold</th><th class="r">PnL</th><th class="r">30d history</th><th>Signals</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="12" class="mute">No wallets in this group.</td></tr>'}${locked}</tbody></table></div>
-    <p class="note">Wallet age is measured up to when it started holding. 30d history (tokens played, winrate, tokens launched) is fetched for big and flagged wallets, so it fills in gradually. Bundle, sniper and fresh tags come from GMGN labels and buy timing.</p>
+    <p class="note">Wallet age is measured up to when it started holding. 30d history (tokens played, winrate, tokens launched) is fetched for big and flagged wallets, so it fills in gradually. Bundle, sniper and fresh tags come from onchain labels and buy timing.</p>
   </div>`;
 }
 
@@ -600,16 +652,30 @@ function cardBehavior(R) {
   const tw = fx.twins.slice(0, 4).map((g, i) => `<div class="kolrow"><b>Group ${i + 1} · ${g.ws.length} wallets${g.dev ? ' <span class="cls" style="--c:var(--red)">tied to dev camp</span>' : ''}</b><span>${pp(g.pct)}</span><small>Each wallet got about ${num(g.amt, 2)} ${R.chain === 'solana' ? 'SOL' : ''} within the same 30 min, ${age(g.ts * 1000)} ago</small></div>`).join('');
   const dp = fx.dumping.map(o => `<div class="kolrow"><b>${wLink(R, o.addr)} ${clsChip(o.cls)}</b><span>${pp(o.pct)}</span><small>${o.sellN} sells, dumped ${pc(o.soldPct)} of what they bought${o.lastTs ? `, last one ${age(o.lastTs * 1000)} ago` : ''}</small></div>`).join('');
   const w = fx.wash;
-  const wsTxt = !w ? (R.traders === undefined ? '<p class="load small">Reading top traders</p>' : '<p class="mute small">Couldn’t get top traders.</p>')
+  const wsTxt = !w ? `<p class="load small">Loading top traders · ${scanPct(R)}%</p>`
     : w.n ? `<p class="big"><em>${pc(w.share)}</em> of top 100 trader volume looks like wash trading</p><p class="small">${w.n} wallets bought and sold about the same and kept nothing${w.sharedFunder ? `, ${w.sharedFunder} of them share funding` : ''}.</p>`
-    : '<p class="small">No top 100 trader is wash trading to fake volume.</p>';
+    : '<p class="small">Volume looks real. No top 100 trader is wash trading.</p>';
   const ds = (fx.dist || []).slice(0, 4).map(d => `<div class="kolrow"><b>${wLink(R, d.addr)}${d.dev ? ' <span class="cls" style="--c:var(--red)">dev side</span>' : d.cex ? ` <span class="cls" style="--c:var(--blue)">${d.name ? esc(d.name) : 'probably a CEX'}</span>` : d.prog ? ' <span class="cls" style="--c:var(--mute)">program account</span>' : ' <span class="cls" style="--c:var(--yel)">sus</span>'}</b><span>${pp(d.pct)}</span><small>Sent tokens to ${d.n} top 100 wallets${d.sol != null ? `, holds ${num(d.sol, 0)} SOL` : ''}${d.cex && !d.name ? '. Big balance, so most likely a CEX paying out withdrawals' : ''}</small></div>`).join('');
   const order = ['dev', 'devside', 'bundle', 'sniper', 'fresh', 'bot', 'kol', 'smart', 'real'];
-  const fl = order.filter(k => fx.cnt[k]).map(k => { const v = fx.flow[k] || 0; return `<div><span>${clsChip(k)}</span><b class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? 'Loading ' : 'Dumping '}${usd(Math.abs(v))}</b></div>`; }).join('');
+  const noTrades = !!R.hFallback;          // holder list without per-wallet trades yet
+  const fl = noTrades ? `<p class="load small">Loading wallet flows · ${scanPct(R)}%</p>` : order.filter(k => fx.cnt[k]).map(k => { const v = fx.flow[k] || 0; return `<div><span>${clsChip(k)} <small class="mute">${fx.cnt[k]}</small></span><b class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? 'Stacking +' : 'Dumping −'}${usd(Math.abs(v))}</b></div>`; }).join('');
+  // who is actually printing on this token, and who is stuck holding
+  const T = (R.traders || []).filter(t => t && t.address);
+  const tTag = t => { const g = [...(t.tags || []), ...(t.maker_token_tags || [])]; return t.twitter_username ? '@' + esc(t.twitter_username) : g.includes('sniper') ? 'sniper' : g.includes('bundler') ? 'bundler' : g.includes('smart_degen') ? 'smart money' : g.includes('kol') || g.includes('renowned') ? 'KOL' : ''; };
+  const winners = T.filter(t => +t.realized_profit > 0).sort((a, b) => +b.realized_profit - +a.realized_profit).slice(0, 5);
+  const winRows = winners.map(t => `<div class="kolrow"><b>${wLink(R, t.address)}${tTag(t) ? ` <small class="mute">${tTag(t)}</small>` : ''}</b><span class="up">+${usd(+t.realized_profit)}</span><small>in ${usd(+t.buy_volume_cur || +t.history_bought_cost || 0)}, out ${usd(+t.sell_volume_cur || +t.history_sold_income || 0)}${+t.balance > 0 ? ', still holding some' : ', fully out'}</small></div>`).join('');
+  const hs = (R.hs || []).filter(h => !h.infra && h.profit != null);
+  const red = hs.filter(h => h.profit < 0).sort((a, b) => a.profit - b.profit).slice(0, 4);
+  const redRows = red.map(h => `<div class="kolrow"><b>${wLink(R, h.addr)}</b><span class="dn">−${usd(Math.abs(h.profit))}</span><small>holds ${pp(h.pct)}${h.sellN ? `, sold ${pc(h.soldPct)}` : ', hasn’t sold'}</small></div>`).join('');
+  const sold = hs.filter(h => h.soldPct > 0.02), sellers = hs.length ? sold.length / hs.length : null;
+  const pressure = sellers == null ? '' : `<p class="big"><em>${pc(sellers)}</em> of top holders already took some off the table</p><p class="small">${sold.length} of ${hs.length} wallets sold part of their bag${sold.length ? `, on average ${pc(sold.reduce((t, h) => t + h.soldPct, 0) / sold.length)} of it` : ''}. ${hs.length - sold.length} are diamond-handing so far.</p>`;
   const inner = `<div class="bgrid">
-      <div><h4>Net flow by wallet type</h4><p class="mute small">Buys minus sells for each group in the top 100.</p><div class="flows">${fl}</div></div>
-      <div><h4>Slow dumpers</h4>${dp || '<p class="mute small">No big wallet is drip-selling.</p>'}</div>
-      <div><h4>Twin wallets</h4>${tw || '<p class="mute small">No wallet group funded with the same amount at the same time.</p>'}</div>
+      <div><h4>Who’s stacking, who’s dumping</h4><p class="mute small">Net buys minus sells per wallet type in the top 100.</p><div class="flows">${fl}</div></div>
+      <div><h4>Profit takers</h4>${pressure || (noTrades ? `<p class="load small">Loading · ${scanPct(R)}%</p>` : '')}</div>
+      <div><h4>Who printed on this</h4>${winRows || (R.traders === undefined || R.traders === null ? `<p class="load small">Loading top traders · ${scanPct(R)}%</p>` : '<p class="mute small">Nobody has locked in real profit yet.</p>')}</div>
+      <div><h4>Bagholders in the red</h4>${redRows || (noTrades ? `<p class="load small">Loading · ${scanPct(R)}%</p>` : '<p class="mute small">No big holder is underwater. For now.</p>')}</div>
+      <div><h4>Slow ruggers (drip-selling)</h4>${dp || (noTrades ? `<p class="load small">Loading · ${scanPct(R)}%</p>` : '<p class="mute small">No big wallet is drip-selling.</p>')}</div>
+      <div><h4>Twin wallets</h4>${tw || '<p class="mute small">No wallet crew funded with the same amount at the same time.</p>'}</div>
       <div><h4>Wash trade</h4>${wsTxt}</div>
       ${ds ? `<div><h4>Wallets splitting tokens to many holders</h4>${ds}</div>` : ''}
     </div>`;
@@ -622,9 +688,9 @@ function cardKol(R, V) {
   const L = (R.kolH || []).slice().sort((a, b) => (+b.usd_value || 0) - (+a.usd_value || 0));
   const mine = (R.hs || []).filter(h => S.kols.some(k => same(k.addr, h.addr)));
   let body;
-  if (R.kolH === undefined) body = '<p class="load">Asking GMGN which KOLs aped in</p>';
+  if (R.kolH === undefined) body = '<p class="load">Checking which KOLs aped in</p>';
   else if (R.kolH === null) body = gmWait(R, 'the KOL list');
-  else if (!L.length) body = '<div class="empty">GMGN hasn’t seen any KOL wallet trade this token.</div>';
+  else if (!L.length) body = '<div class="empty">No known KOL wallet has traded this token.</div>';
   else {
     const hold = L.filter(x => +x.balance > 0).length;
     body = `<p class="small"><b>${L.length}</b> KOLs aped in, <b>${hold}</b> still holding.</p><div class="kl">` + L.slice(0, 20).map(x => {
@@ -642,11 +708,10 @@ function cardKol(R, V) {
 function xBlock(R) {
   const x = R.xn;
   const head = src => `<h4 class="xh">What CT is saying <span class="pill">${src}</span></h4>`;
-  if (x === undefined) return `${head('reading')}<p class="load">Grok is reading X posts about this token (about 20–40s)</p>`;
+  if (x === undefined) return `${head('live')}<p class="load">Reading what CT says about this token</p>`;
   if (!x || !x.ok) {
     if (x?.offline) return '';
-    if (x && x.configured === false) return `${head('off')}<p class="mute small">No Grok key (XAI_API_KEY) or twitterapi.io key (TWITTERAPI_IO_KEY) on Vercel, so X can’t be read yet.</p>`;
-    return `${head('error')}<p class="mute small">Couldn’t read X right now${x?.errors?.length ? ': ' + esc(x.errors.join(' · ').slice(0, 160)) : ''}. Try again in a bit.</p>`;
+    return '';
   }
   const when = `${age(x.at)} ago`;
   if (x.locked) {
@@ -694,9 +759,9 @@ function cardSocial(R, V, m) {
   if (+dv.dexscr_boost_fee > 0) tags.push(['warn', 'Paid for a $' + dv.dexscr_boost_fee + ' boost']);
   if (+dv.cto_flag) tags.push(['hot', 'CTO']);
   if (gi.og) tags.push(['', 'OG']);
-  if (+gi.visiting_count) tags.push(['', `${num(gi.visiting_count, 0)} lookups on GMGN`]);
+  if (+gi.visiting_count) tags.push(['', `${num(gi.visiting_count, 0)} lookups`]);
   const xq = `https://x.com/search?q=${encodeURIComponent('$' + m.sym)}&f=live`, xca = `https://x.com/search?q=${encodeURIComponent(R.ca)}&f=live`;
-  return `<div class="card full" id="s-sc"><h3><span class="dot" style="background:var(--yel)"></span>Narrative and community</h3>
+  return `<div class="card full" id="s-sc"><h3><span class="dot" style="background:var(--yel)"></span>Social</h3>
     ${desc ? `<p>${esc(desc.length > 380 ? desc.slice(0, 380) + '…' : desc)}</p>` : R.gt === undefined && !R.gi ? '<p class="load">Reading the description</p>' : '<p class="mute">No project description. Classic.</p>'}
     ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag ${t[0]}">${esc(t[1])}</span>`).join('')}</div>` : ''}
     ${R.gi ? `<div class="facts"><div><small>X renames</small><b>${(dv.twitter_name_change_history || []).length}x</b></div><div><small>Dev deleted promo posts</small><b>${val(dv.twitter_del_post_token_count, ' tokens')}</b></div><div><small>Logo reused on</small><b>${val(gi.image_dup_count, ' other tokens')}</b></div><div><small>This X account is tied to</small><b>${val(dv.twitter_create_token_count, " tokens")}</b></div></div>` : gmWait(R, 'community stats')}
