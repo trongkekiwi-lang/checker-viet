@@ -62,7 +62,7 @@ async function check(raw) {
   if (my !== scanId) return;
   if (!R.hRaw?.length && R.rc?.topHolders?.length) { R.hRaw = rcHolders(R.rc); R.hFallback = 'RugCheck'; runEngine(R); }
   else if (!R.hRaw?.length && R.gp?.holders?.length) { R.hRaw = gpHolders(R.gp, R); R.hFallback = 'GoPlus'; runEngine(R); }
-  if (R.chain === 'solana' && R.hFallback) rpcEnrich(R, draw);     // no GMGN wallet data: read age, SOL and funder straight from chain
+  if (R.chain === 'solana' && R.hFallback) rpcEnrich(R, draw);     // no per-wallet data yet: read SOL balances straight from chain
   R.done = true; draw();
   recordKolHits(R);
   // GMGN rate-limited: auto retry when it expires (max 3 times) to fill in the real numbers
@@ -106,7 +106,8 @@ async function gmPart(R, draw) {
   if (R.my !== scanId) return;
   if (!R.hFallback && R.hRaw?.length && !R.deep) { R.deep = true; await deepWallets(R, draw); }
 }
-/* Solana RPC fallback for the holder x-ray: SOL balance, wallet age (first tx) and who funded it.
+/* Solana RPC fallback for the holder x-ray: SOL balance. (The public RPC keeps only recent history,
+ * so wallet age and funder can't be read from it reliably; those wait for the full data.)
  * Only used when GMGN's per-wallet data is missing; GMGN data replaces it when it arrives. */
 const RPC_URL = 'https://solana-rpc.publicnode.com';
 async function rpc(method, params, tries = 3) {
@@ -126,19 +127,6 @@ async function rpcEnrich(R, draw) {
   const one = async x => {
     try {
       if (x.native_balance == null) { const b = await rpc('getBalance', [x.address]); if (b?.value != null) x.native_balance = b.value; }
-    } catch (e) {}
-    try {
-      const sigs = await rpc('getSignaturesForAddress', [x.address, { limit: 1000 }]);
-      if (!sigs?.length) return;
-      x.rpc_tx = sigs.length;                                  // 1000 = at least that many
-      const last = sigs[sigs.length - 1];
-      if (sigs.length < 1000 && last.blockTime) x.created_at = x.created_at || last.blockTime;
-      if (sigs.length < 1000 && !x.native_transfer) {
-        const tx = await rpc('getTransaction', [last.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
-        const ins = [...(tx?.transaction?.message?.instructions || []), ...((tx?.meta?.innerInstructions || []).flatMap(i => i.instructions))];
-        const t = ins.find(i => i.program === 'system' && /transfer/.test(i.parsed?.type || '') && i.parsed?.info?.destination === x.address);
-        if (t) x.native_transfer = { from_address: t.parsed.info.source, amount: (+t.parsed.info.lamports || 0) / 1e9, timestamp: last.blockTime };
-      }
     } catch (e) {}
   };
   for (let i = 0; i < list.length; i += 4) {
